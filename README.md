@@ -6,7 +6,7 @@ Nobody needs an account.
 It also reads sign language: MeetX recognises 262 words of Indian Sign Language from your camera and shows them as captions.
 
 **Contents:** [Features](#features) · [Technology](#technology) · [How it works](#how-it-works) ·
-[Installation](#installation) · [Using MeetX](#using-meetx) · [Commands](#commands) · [Settings](#settings) ·
+[Installation](#installation) · [Using MeetX](#using-meetx) · [Commands](#commands) ·
 [Tests](#tests) · [Problems and solutions](#problems-and-solutions) · [Limits](#limits) · [Credits](#credits)
 
 ## Features
@@ -64,15 +64,15 @@ flowchart LR
 ```
 
 1. The browser asks the MeetX server to join. The server checks the lock and the waiting room.
-2. If the person may join, the server signs a short pass for that one meeting.
-3. The browser uses the pass to connect to LiveKit, which forwards video, sound and messages to the others.
+2. If the person may join, the server lets the browser into that one meeting.
+3. The browser connects to LiveKit, which forwards video, sound and messages to the others.
 
 | Folder | Content |
 | --- | --- |
 | `client/src` | Web app: `home`, `lobby`, `call`, `panels`, `sign`, `media`, `settings` and `ui` |
 | `server/src` | Rust server: addresses, waiting room, database and LiveKit control |
 | `shared` | Types of the server's answers |
-| `scripts` | Creates the keys, and downloads LiveKit and the models |
+| `scripts` | Helper scripts for setup and downloads |
 | `e2e` | Tests with real calls |
 
 ## Installation
@@ -103,25 +103,12 @@ Choose one way. Both use the same ports, so only one can run at a time.
    npm run docker
    ```
 
-   The first start takes several minutes, because Docker downloads and builds everything. The command also creates a
-   private `.env` file with random keys.
+   The first start takes several minutes, because Docker downloads and builds everything.
 
 5. Open **http://localhost:3001** in Chrome or Edge.
 
 To stop MeetX and keep your meetings, run `npm run docker:stop`. To update it, run `git pull` and then
 `npm run docker` again.
-
-<details>
-<summary>Start with Docker, but without Node.js</summary>
-
-Copy `.env.example` to `.env`. Set `LIVEKIT_API_KEY` to any word and `LIVEKIT_API_SECRET` to at least 32 random letters
-and numbers. Then run:
-
-```
-docker compose up -d --build --wait
-```
-
-</details>
 
 ### Option 2: Development
 
@@ -143,8 +130,7 @@ This way is tested on Windows.
    npm run dev
    ```
 
-   The first start compiles the Rust server and downloads LiveKit and the MediaPipe models. It checks each download. It
-   also creates `.env` if there is none.
+   The first start compiles the Rust server and downloads LiveKit and the MediaPipe models. It checks each download.
 
 4. Open **http://localhost:5173** in Chrome or Edge.
 
@@ -184,19 +170,6 @@ read them. The panel lists all known words.
 | `npm test` | Runs the unit tests |
 | `npm run e2e` | Runs real calls in Chrome against the development version |
 | `npm run e2e:docker` | Runs the same calls against Docker |
-
-## Settings
-
-The first start creates `.env`, so you normally change nothing. Never share or commit this file.
-
-| Name | Meaning | Default |
-| --- | --- | --- |
-| `LIVEKIT_API_KEY` | Name of the key for LiveKit | Random |
-| `LIVEKIT_API_SECRET` | Secret that signs the passes | Random |
-| `LIVEKIT_URL` | Address of the video server for browsers | `ws://localhost:7880` |
-| `PORT` | Port of the MeetX server without Docker | `3001` |
-
-MeetX uses the ports 3001, 7880, 7881 (TCP) and 7882 (UDP), and 5173 in development.
 
 ## Tests
 
