@@ -55,16 +55,20 @@ export function useShortcuts(actions: Actions) {
         }
       }
     }
-    function up(event: KeyboardEvent) {
-      if (event.code !== 'Space' || !talking) return;
+    function stopTalking() {
+      if (!talking) return;
       talking = false;
       newest.current.setMic(false);
     }
+    const up = (event: KeyboardEvent) => event.code === 'Space' && stopTalking();
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
+    // In another window, this page does not hear that Space is released. So stop at once.
+    window.addEventListener('blur', stopTalking);
     return () => {
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
+      window.removeEventListener('blur', stopTalking);
     };
   }, []);
 }

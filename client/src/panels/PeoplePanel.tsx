@@ -1,18 +1,20 @@
 import { useParticipants, useRoomContext } from '@livekit/components-react';
-import { DotsThreeVertical, HandPalm, Microphone, MicrophoneSlash, PushPin, Star, UserMinus, VideoCameraSlash } from '@phosphor-icons/react';
+import { DotsThreeVertical, HandPalm, Microphone, MicrophoneSlash, PushPin, Star, UserMinus, VideoCameraSlash } from '../call/icons';
 import { type Participant, Track } from 'livekit-client';
-import type { WaitingPerson } from '../../../shared/types';
+import type { Access, WaitingPerson } from '../../../shared/types';
 import type { HostApi } from '../api';
-import { TalkingBars } from '../call/Tile';
 import type { MeetingInfo } from '../call/useMeetingInfo';
 import { usePerson } from '../call/usePerson';
 import { Avatar } from '../ui/Avatar';
 import { Button, IconButton } from '../ui/Button';
 import { MenuItem, Popover } from '../ui/Popover';
+import { ShareLink } from '../ui/ShareLink';
+import { TalkingBars } from '../ui/TalkingBars';
 import { run } from '../ui/toasts';
 import { Panel } from './Panel';
 
 type PeoplePanelProps = {
+  code: string;
   info: MeetingInfo;
   host: HostApi;
   waiting: WaitingPerson[];
@@ -22,7 +24,13 @@ type PeoplePanelProps = {
   onClose: () => void;
 };
 
-export function PeoplePanel({ info, host, waiting, onAnswer, pinned, onPin, onClose }: PeoplePanelProps) {
+const WHO_CAN_JOIN: Record<Access, string> = {
+  open: 'Anyone with this link can join.',
+  ask: 'Anyone with this link can ask to join. You let them in here.',
+  locked: 'The meeting is locked, so nobody new can join. You can change this in Host controls.',
+};
+
+export function PeoplePanel({ code, info, host, waiting, onAnswer, pinned, onPin, onClose }: PeoplePanelProps) {
   const room = useRoomContext();
   const people = useParticipants({ room });
   // Raised hands first, in the order they went up. Then everybody by name, me first.
@@ -60,6 +68,14 @@ export function PeoplePanel({ info, host, waiting, onAnswer, pinned, onPin, onCl
                 </li>
               ))}
             </ul>
+          </section>
+        )}
+
+        {info.isHost && (
+          <section aria-label="Add people" className="mb-6">
+            <h3 className="font-medium">Add people</h3>
+            <p className="mt-1 mb-3 text-sm text-muted">{WHO_CAN_JOIN[info.settings.access]}</p>
+            <ShareLink code={code} />
           </section>
         )}
 

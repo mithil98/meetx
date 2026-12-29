@@ -53,6 +53,9 @@ test('a call with four people fits on every screen', async ({ browser }) => {
 
 test('keyboard shortcuts work', async ({ browser }) => {
   const host = await startMeeting(browser);
+  // The camera and microphone can start a moment after the buttons appear.
+  await expect(host.getByRole('button', { name: 'Turn off microphone' })).toBeVisible();
+  await expect(host.getByRole('button', { name: 'Turn off camera' })).toBeVisible();
   await host.locator('body').press('Control+d');
   await expect(host.getByRole('button', { name: 'Turn on microphone' })).toBeVisible();
   await host.keyboard.down('Space');

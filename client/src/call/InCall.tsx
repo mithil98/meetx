@@ -104,6 +104,7 @@ export function InCall({ code, session }: { code: string; session: string }) {
         {panel === 'chat' && <ChatPanel chat={chat} info={info} onClose={closePanel} />}
         {panel === 'people' && (
           <PeoplePanel
+            code={code}
             info={info}
             host={host}
             waiting={waiting}

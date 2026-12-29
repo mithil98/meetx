@@ -64,6 +64,7 @@ export const usePrefs = () =>
 // Meetings shown on the Home page
 
 export type SavedMeeting = { code: string; title: string; at: number; hostKey?: string };
+/** Only for meetings of other people. Without its host key, nobody can host a meeting again. */
 const MAX_SAVED = 20;
 
 export const savedMeetings = () => load<SavedMeeting[]>('meetx.meetings', []);
@@ -72,7 +73,8 @@ export function saveMeeting(meeting: Omit<SavedMeeting, 'at'>) {
   const others = savedMeetings();
   const old = others.find((m) => m.code === meeting.code);
   const next = { ...old, ...meeting, at: Date.now() };
-  const list = [next, ...others.filter((m) => m !== old)].slice(0, MAX_SAVED);
+  let guestOf = 0;
+  const list = [next, ...others.filter((m) => m !== old)].filter((m) => m.hostKey || ++guestOf <= MAX_SAVED);
   localStorage.setItem('meetx.meetings', JSON.stringify(list));
 }
 

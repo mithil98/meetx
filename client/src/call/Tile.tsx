@@ -1,11 +1,12 @@
 import { isTrackReference, type TrackReferenceOrPlaceholder, VideoTrack } from '@livekit/components-react';
-import { HandPalm, MicrophoneSlash, PushPin, PushPinSlash, WifiLow } from '@phosphor-icons/react';
+import { HandPalm, MicrophoneSlash, PushPin, PushPinSlash, WifiLow } from './icons';
 import { ConnectionQuality, Track } from 'livekit-client';
 import type { CSSProperties } from 'react';
 import { usePrefs } from '../storage';
 import { initials, personColour } from '../ui/Avatar';
 import { Button } from '../ui/Button';
 import { cx } from '../ui/cx';
+import { TalkingBars } from '../ui/TalkingBars';
 import { usePerson } from './usePerson';
 
 export const tileId = ({ participant, source }: TrackReferenceOrPlaceholder) => `${participant.identity}:${source}`;
@@ -124,19 +125,5 @@ function TileButton({ label, onClick, children }: { label: string; onClick: () =
     >
       {children}
     </button>
-  );
-}
-
-export function TalkingBars({ active }: { active: boolean }) {
-  return (
-    <span aria-hidden="true" className="flex h-3 items-center gap-0.5">
-      {[0, 180, 90].map((delay) => (
-        <span
-          key={delay}
-          style={{ animationDelay: `${delay}ms` }}
-          className={cx('w-0.75 rounded-full bg-current', active ? 'h-full animate-talk' : 'h-0.75')}
-        />
-      ))}
-    </span>
   );
 }

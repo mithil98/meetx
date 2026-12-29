@@ -1,4 +1,4 @@
-import { X } from '@phosphor-icons/react';
+import { X } from './icons';
 import { useSyncExternalStore } from 'react';
 import { Button, IconButton } from './Button';
 import { cx } from './cx';

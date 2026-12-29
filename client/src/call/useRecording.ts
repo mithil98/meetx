@@ -1,5 +1,5 @@
 import { useRoomContext } from '@livekit/components-react';
-import { Track } from 'livekit-client';
+import { type LocalAudioTrack, RoomEvent, Track, TrackEvent } from 'livekit-client';
 import { useEffect, useRef, useState } from 'react';
 import { saveFile } from '../ui/saveFile';
 import { showToast } from '../ui/toasts';
@@ -42,8 +42,24 @@ export function useRecording() {
     const audio = new AudioContext();
     const mixed = audio.createMediaStreamDestination();
     if (screen.getAudioTracks().length > 0) audio.createMediaStreamSource(screen).connect(mixed);
-    const mic = room.localParticipant.getTrackPublication(Track.Source.Microphone)?.audioTrack?.mediaStreamTrack;
-    if (mic) audio.createMediaStreamSource(new MediaStream([mic])).connect(mixed);
+    // The microphone may start later, or change to another device. Then connect it again.
+    let mic: LocalAudioTrack | undefined;
+    let micSound: MediaStreamAudioSourceNode | undefined;
+    const disconnectMic = () => {
+      mic?.off(TrackEvent.Restarted, connectMic);
+      micSound?.disconnect();
+      mic = micSound = undefined;
+    };
+    const connectMic = () => {
+      disconnectMic();
+      mic = room.localParticipant.getTrackPublication(Track.Source.Microphone)?.audioTrack as LocalAudioTrack | undefined;
+      if (!mic) return;
+      mic.on(TrackEvent.Restarted, connectMic);
+      micSound = audio.createMediaStreamSource(new MediaStream([mic.mediaStreamTrack]));
+      micSound.connect(mixed);
+    };
+    connectMic();
+    room.on(RoomEvent.LocalTrackPublished, connectMic);
 
     const type = TYPES.find((t) => MediaRecorder.isTypeSupported(t));
     const recorder = new MediaRecorder(new MediaStream([...screen.getVideoTracks(), ...mixed.stream.getTracks()]), {
@@ -54,6 +70,8 @@ export function useRecording() {
     recorder.ondataavailable = ({ data }) => data.size > 0 && parts.push(data);
     recorder.onstop = () => {
       stop.current = undefined;
+      room.off(RoomEvent.LocalTrackPublished, connectMic);
+      disconnectMic();
       for (const track of screen.getTracks()) track.stop();
       void audio.close();
       setRecording(false);

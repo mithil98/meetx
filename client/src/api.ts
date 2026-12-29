@@ -1,4 +1,4 @@
-import type { JoinAnswer, MeetingSummary, MuteSource, Settings, WaitingPerson } from '../../shared/types';
+import type { JoinAnswer, MeetingSummary, MuteSource, RequestAnswer, Settings, WaitingPerson } from '../../shared/types';
 
 async function call<T>(method: string, path: string, body?: unknown, session?: string): Promise<T> {
   let answer: Response;
@@ -32,7 +32,10 @@ export const createMeeting = () => call<{ code: string; hostKey: string }>('POST
 export const getMeeting = (code: string) => call<MeetingSummary>('GET', `/${code}`);
 export const join = (code: string, who: { name: string; hostKey?: string; session?: string }) =>
   call<JoinAnswer>('POST', `/${code}/join`, who);
-export const checkRequest = (code: string, id: string) => call<JoinAnswer>('GET', `/${code}/requests/${id}`);
+export const checkRequest = (code: string, id: string) => call<RequestAnswer>('GET', `/${code}/requests/${id}`);
+/** "keepalive" lets this finish while the page closes. */
+export const stopWaiting = (code: string, id: string) =>
+  void fetch(`/api/meetings/${code}/requests/${id}`, { method: 'DELETE', keepalive: true }).catch(() => {});
 
 /** Actions for hosts. The server checks the session every time. */
 export const hostApi = (code: string, session: string) => ({

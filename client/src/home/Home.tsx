@@ -1,4 +1,4 @@
-import { CaretDown, Copy, Gear, LinkSimple, Trash, VideoCamera } from '@phosphor-icons/react';
+import { CaretDown, Copy, Gear, LinkSimple, Trash, VideoCamera } from '../ui/icons';
 import { type FormEvent, useState } from 'react';
 import * as api from '../api';
 import { findCode, go, meetingLink } from '../route';

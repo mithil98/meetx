@@ -24,7 +24,7 @@ import {
   UsersThree,
   VideoCamera,
   VideoCameraSlash,
-} from '@phosphor-icons/react';
+} from './icons';
 import { type ComponentProps, type ReactNode, useEffect, useState } from 'react';
 import { useDevices } from '../media/devices';
 import { setPrefs, usePrefs } from '../storage';

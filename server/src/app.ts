@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
-import type { Joined, JoinAnswer, MeetingSummary, Settings } from '../../shared/types.ts';
+import type { Joined, JoinAnswer, MeetingSummary, RequestAnswer, Settings } from '../../shared/types.ts';
 import { config } from './config.ts';
 import { hash, newCode, newKey, readSession, same, signSession } from './secrets.ts';
 import { findMeeting, type Meeting, saveMeeting } from './store.ts';
@@ -66,10 +66,10 @@ function hostOnly(req: Request): { meeting: Meeting; me: string } {
 
 async function letIn(meeting: Meeting, identity: string, name: string): Promise<Joined> {
   saveMeeting(meeting);
-  await video.openRoom(meeting);
+  await video.openRoom(meeting.code);
   return {
     status: 'joined',
-    token: await video.makeToken(meeting, identity, name),
+    token: await video.makeToken(meeting.code, identity, name),
     url: config.livekitUrl,
     session: signSession(meeting.code, identity, config.apiSecret),
     identity,
@@ -126,18 +126,27 @@ app.post('/api/meetings/:code/join', async (req, res: Response<JoinAnswer>) => {
   res.json({ status: 'waiting', requestId, hostHere: await hostHere(meeting) });
 });
 
-app.get('/api/meetings/:code/requests/:id', async (req, res: Response<JoinAnswer>) => {
+app.get('/api/meetings/:code/requests/:id', async (req, res: Response<RequestAnswer>) => {
   const meeting = meetingOf(req);
   const request = waiting.check(meeting.code, req.params.id);
-  if (!request || request.answer === 'denied') {
+  if (!request) return void res.json({ status: 'expired' });
+  if (request.answer === 'denied') {
     waiting.forget(meeting.code, req.params.id);
     return void res.json({ status: 'denied' });
   }
   if (request.answer === 'admitted') {
+    const joined = await letIn(meeting, randomUUID(), request.name);
+    // Only now, so the person can try again if the video server did not answer.
     waiting.forget(meeting.code, req.params.id);
-    return void res.json(await letIn(meeting, randomUUID(), request.name));
+    return void res.json(joined);
   }
   res.json({ status: 'waiting', requestId: req.params.id, hostHere: await hostHere(meeting) });
+});
+
+/** The person stopped waiting. Only their own browser knows the id. */
+app.delete('/api/meetings/:code/requests/:id', (req, res) => {
+  waiting.forget(req.params.code, req.params.id);
+  res.sendStatus(204);
 });
 
 // Host actions
@@ -162,7 +171,7 @@ app.patch('/api/meetings/:code', async (req, res) => {
   if (settings?.access === 'open') {
     waiting.answer(meeting.code, waiting.waitingList(meeting.code).map((p) => p.id), true);
   }
-  await video.applyMeeting(meeting);
+  await video.applyMeeting(meeting.code);
   res.sendStatus(204);
 });
 
@@ -186,16 +195,18 @@ app.post('/api/meetings/:code/lower-hands', async (req, res) => {
 });
 
 app.put('/api/meetings/:code/people/:identity/host', async (req, res) => {
-  const { meeting } = hostOnly(req);
+  const { code } = hostOnly(req).meeting;
   const { host } = HostBody.parse(req.body);
   const { identity } = req.params;
-  const present = await video.people(meeting.code);
+  const present = await video.people(code);
   if (!present.some((p) => p.identity === identity)) throw new Refused(404, 'This person already left.');
+  // Read the meeting only now. Another host may have changed it while we waited.
+  const { meeting } = hostOnly(req);
   meeting.hosts = meeting.hosts.filter((h) => h !== identity);
   if (host) meeting.hosts.push(identity);
   if (meeting.hosts.length === 0) throw new Refused(409, 'A meeting needs at least one host.');
   saveMeeting(meeting);
-  await video.applyMeeting(meeting);
+  await video.applyMeeting(meeting.code);
   res.sendStatus(204);
 });
 

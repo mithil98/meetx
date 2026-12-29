@@ -48,18 +48,19 @@ export function CallScreen({ code, joined, tracks, onLeft }: CallScreenProps) {
     room.on(RoomEvent.Disconnected, leave);
 
     async function connect() {
-      await room.connect(joined.url, joined.token);
-      setConnected(true);
       const me = room.localParticipant;
+      await room.connect(joined.url, joined.token);
+      // Before the buttons appear. A button pressed too early would start a second camera or microphone.
+      const results = await Promise.allSettled(tracks.map((track) => me.publishTrack(track)));
+      // The host may not allow this device.
+      results.forEach((result, index) => result.status === 'rejected' && tracks[index]!.stop());
+      setConnected(true);
+
       // A quick person joins before the lobby has started the camera or microphone. Then start it here.
       const missing = (kind: Track.Kind) => !tracks.some((track) => track.kind === kind);
       const { micOn, cameraOn } = getPrefs();
       if (micOn && missing(Track.Kind.Audio)) me.setMicrophoneEnabled(true, micOptions(getPrefs())).catch(() => {});
       if (cameraOn && missing(Track.Kind.Video)) me.setCameraEnabled(true, cameraOptions(getPrefs())).catch(() => {});
-
-      const results = await Promise.allSettled(tracks.map((track) => me.publishTrack(track)));
-      // The host may not allow this device.
-      results.forEach((result, index) => result.status === 'rejected' && tracks[index]!.stop());
     }
     connect().catch(() => onLeft('lost'));
 

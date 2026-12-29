@@ -1,15 +1,15 @@
 import { type TrackReferenceOrPlaceholder, useRoomContext, useSpeakingParticipants, useTracks, useVisualStableUpdate } from '@livekit/components-react';
-import { CaretLeft, CaretRight, Copy } from '@phosphor-icons/react';
+import { CaretLeft, CaretRight } from './icons';
 import { Track } from 'livekit-client';
 import { useEffect, useRef, useState } from 'react';
-import { meetingLink } from '../route';
-import { Button, IconButton } from '../ui/Button';
-import { copyLink } from '../ui/copy';
+import { IconButton } from '../ui/Button';
+import { ShareLink } from '../ui/ShareLink';
 import { bestGrid, tilesPerPage } from './layout';
 import { Tile, type TileActions, tileId } from './Tile';
 
 export type Layout = 'auto' | 'grid' | 'spotlight';
 const GAP = 8;
+const INVITE_FOR = 10_000;
 
 type StageProps = TileActions & { code: string; layout: Layout };
 
@@ -113,19 +113,28 @@ function TileGrid({ items, actions }: { items: TrackReferenceOrPlaceholder[]; ac
   );
 }
 
+/** Hides by itself, so it does not cover the picture. The link stays in "Meeting details". */
 function InviteCard({ code }: { code: string }) {
+  const card = useRef<HTMLElement>(null);
+  const [shown, setShown] = useState(true);
+  useEffect(() => {
+    const timer = setInterval(() => {
+      // Not while somebody uses the card with the keyboard.
+      if (!card.current?.matches(':has(:focus-visible)')) setShown(false);
+    }, INVITE_FOR);
+    return () => clearInterval(timer);
+  }, []);
+  if (!shown) return null;
+
   return (
     <section
+      ref={card}
       aria-label="Invite people"
       className="absolute inset-x-3 top-3 animate-appear rounded-tile bg-surface p-4 shadow-xl sm:right-auto sm:w-80"
     >
       <h2 className="font-semibold">You are the only one here</h2>
-      <p className="mt-1 text-sm text-muted">Send this link to the people you want to meet.</p>
-      <p className="mt-3 rounded-field bg-control px-3 py-2 text-sm wrap-anywhere">{meetingLink(code)}</p>
-      <Button small className="mt-3" onClick={() => copyLink(code)}>
-        <Copy size={18} />
-        Copy link
-      </Button>
+      <p className="mt-1 mb-3 text-sm text-muted">Send this link to the people you want to meet.</p>
+      <ShareLink code={code} />
     </section>
   );
 }

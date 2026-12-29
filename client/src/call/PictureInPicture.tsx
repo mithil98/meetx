@@ -1,5 +1,5 @@
 import { useRoomContext, useTracks } from '@livekit/components-react';
-import { Microphone, MicrophoneSlash, PhoneDisconnect, VideoCamera, VideoCameraSlash } from '@phosphor-icons/react';
+import { Microphone, MicrophoneSlash, PhoneDisconnect, VideoCamera, VideoCameraSlash } from './icons';
 import { Track } from 'livekit-client';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';

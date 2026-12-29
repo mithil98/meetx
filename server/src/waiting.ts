@@ -5,8 +5,11 @@ import type { WaitingPerson } from '../../shared/types.ts';
 type Request = { name: string; answer?: 'admitted' | 'denied'; lastSeen: number };
 
 const MAX_WAITING = 50;
-/** The waiting browser asks every 2 seconds. After this much silence it has gone away. */
-const GONE_AFTER = 10_000;
+/**
+ * The waiting browser asks every 2 seconds, but Chrome slows a hidden tab down to once a minute.
+ * A person who leaves normally says so. This is for browsers that crash or lose their connection.
+ */
+const GONE_AFTER = 2 * 60_000;
 const byMeeting = new Map<string, Map<string, Request>>();
 
 function requestsFor(code: string): Map<string, Request> {

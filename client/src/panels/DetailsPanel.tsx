@@ -1,11 +1,9 @@
-import { Copy } from '@phosphor-icons/react';
 import { type FormEvent, useState } from 'react';
 import type { HostApi } from '../api';
 import type { MeetingInfo } from '../call/useMeetingInfo';
-import { meetingLink } from '../route';
 import { Button } from '../ui/Button';
-import { copyLink } from '../ui/copy';
 import { TextField } from '../ui/Fields';
+import { ShareLink } from '../ui/ShareLink';
 import { showToast } from '../ui/toasts';
 import { Panel } from './Panel';
 
@@ -28,12 +26,8 @@ export function DetailsPanel({ code, info, host, onClose }: DetailsPanelProps) {
     <Panel title="Meeting details" onClose={onClose}>
       <div className="flex flex-col gap-6 overflow-y-auto overscroll-contain px-5 pb-5">
         <div>
-          <h3 className="text-sm font-medium">Link to join</h3>
-          <p className="mt-2 rounded-field bg-control px-4 py-3 wrap-anywhere" translate="no">{meetingLink(code)}</p>
-          <Button small className="mt-3" onClick={() => copyLink(code)}>
-            <Copy size={18} />
-            Copy link
-          </Button>
+          <h3 className="mb-2 text-sm font-medium">Link to join</h3>
+          <ShareLink code={code} />
         </div>
         {info.isHost && (
           <form onSubmit={save} className="flex flex-col items-start gap-3">

@@ -1,4 +1,4 @@
-import { X } from '@phosphor-icons/react';
+import { X } from '../call/icons';
 import type { ReactNode } from 'react';
 import { IconButton } from '../ui/Button';
 

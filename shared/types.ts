@@ -29,6 +29,8 @@ export type Joined = {
 };
 export type Waiting = { status: 'waiting'; requestId: string; hostHere: boolean };
 export type JoinAnswer = Joined | Waiting | { status: 'denied' };
+/** expired: the server no longer knows the request, for example after a restart. Ask again. */
+export type RequestAnswer = JoinAnswer | { status: 'expired' };
 
 export type WaitingPerson = { id: string; name: string };
 export type MuteSource = 'mic' | 'camera' | 'screen';

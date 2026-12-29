@@ -1,7 +1,7 @@
-import { Gear, Microphone, MicrophoneSlash, VideoCamera, VideoCameraSlash } from '@phosphor-icons/react';
+import { Gear, Microphone, MicrophoneSlash, VideoCamera, VideoCameraSlash } from '../call/icons';
 import type { LocalTrack } from 'livekit-client';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
-import type { Joined, JoinAnswer, MeetingSummary } from '../../../shared/types';
+import type { Joined, MeetingSummary, Waiting } from '../../../shared/types';
 import * as api from '../api';
 import { SettingsDialog } from '../settings/SettingsDialog';
 import { getSession, savedMeetings, setPrefs, usePrefs } from '../storage';
@@ -26,7 +26,18 @@ export function Lobby({ meeting, onJoined }: LobbyProps) {
   const [error, setError] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const closed = useRef(false);
-  useEffect(() => () => void (closed.current = true), []);
+  const requestId = useRef<string>(undefined);
+
+  // Tell the server when this person stops waiting, so the host does not see somebody who has left.
+  useEffect(() => {
+    const leave = () => requestId.current && api.stopWaiting(meeting.code, requestId.current);
+    window.addEventListener('pagehide', leave);
+    return () => {
+      window.removeEventListener('pagehide', leave);
+      closed.current = true;
+      leave();
+    };
+  }, [meeting.code]);
 
   const hostKey = savedMeetings().find((m) => m.code === meeting.code)?.hostKey;
   const session = getSession(meeting.code);
@@ -46,17 +57,28 @@ export function Lobby({ meeting, onJoined }: LobbyProps) {
     setError('');
     setState({ name: 'joining' });
     try {
-      let answer: JoinAnswer = await api.join(meeting.code, { name, hostKey, session });
+      const ask = () => api.join(meeting.code, { name, hostKey, session });
+      let answer = await ask();
       while (answer.status === 'waiting') {
-        setState({ name: 'waiting', hostHere: answer.hostHere });
+        const waiting: Waiting = answer;
+        if (closed.current) return api.stopWaiting(meeting.code, waiting.requestId);
+        requestId.current = waiting.requestId;
+        setState({ name: 'waiting', hostHere: waiting.hostHere });
         await new Promise((done) => setTimeout(done, ASK_EVERY));
         if (closed.current) return;
-        answer = await api.checkRequest(meeting.code, answer.requestId);
+        const news = await api.checkRequest(meeting.code, waiting.requestId).catch((problem) => {
+          // After a connection or server problem, keep waiting and try again.
+          if (problem instanceof api.ApiError && problem.status < 500) throw problem;
+          return waiting;
+        });
+        answer = news.status === 'expired' ? await ask() : news;
       }
+      requestId.current = undefined;
       if (closed.current) return;
       if (answer.status === 'denied') setState({ name: 'denied' });
       else onJoined(answer, handOver.current());
     } catch (problem) {
+      requestId.current = undefined;
       setState({ name: 'ready' });
       setError((problem as Error).message);
     }

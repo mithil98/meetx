@@ -1,4 +1,4 @@
-import { PaperPlaneRight } from '@phosphor-icons/react';
+import { PaperPlaneRight } from '../call/icons';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { MAX_CHAT } from '../call/messages';
 import type { Chat, ChatLine } from '../call/useChat';

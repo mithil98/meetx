@@ -6,13 +6,14 @@ A group video meeting app for the browser, like Google Meet. Start a meeting, sh
 
 - Group video and audio calls, screen sharing, chat, reactions, raised hands and live captions
 - Camera preview, device choice and background blur before you join
+- Join link that the host can copy or share at any time during the call
 - Host controls: waiting room, lock, mute, remove a person, end the meeting for everybody
 - Recording to your own computer, speaker highlight, pinning and three layouts
 - The call reconnects by itself after a connection problem
 
 ## Built with
 
-React, TypeScript, Tailwind CSS, Node.js, Express, SQLite, [LiveKit](https://github.com/livekit/livekit) (WebRTC video
+React, TypeScript, Tailwind CSS, Motion, Node.js, Express, SQLite, [LiveKit](https://github.com/livekit/livekit) (WebRTC video
 server) and Docker.
 
 ## Run it
@@ -38,4 +39,4 @@ MeetX runs on one computer for now. Calls between devices need a server with HTT
 
 ## Credits
 
-LiveKit and MediaPipe (Apache-2.0), Onest font (OFL-1.1), Phosphor icons (MIT).
+LiveKit and MediaPipe (Apache-2.0), Onest font (OFL-1.1), Phosphor icons and Motion (MIT).
