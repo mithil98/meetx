@@ -1,0 +1,17 @@
+# Video server settings for this computer. Keys come from .env.
+port: 7880
+bind_addresses:
+  - 127.0.0.1
+rtc:
+  tcp_port: 7881
+  udp_port: 7882
+  use_external_ip: false
+  enable_loopback_candidate: true
+room:
+  # Only the MeetX server may create rooms, so nobody can skip the waiting room.
+  auto_create: false
+# A person that a host removed cannot use the old pass again.
+token_revocation:
+  enabled: true
+logging:
+  level: warn

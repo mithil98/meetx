@@ -1,0 +1,35 @@
+{
+  "name": "meetx",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n video,api,web -c blue,green,magenta \"node scripts/livekit.mjs\" \"npm run dev -w server\" \"npm run dev -w client\"",
+    "start": "concurrently -k -n video,app -c blue,green \"node scripts/livekit.mjs\" \"npm start -w server\"",
+    "build": "npm run build -w client",
+    "typecheck": "tsc -p server && tsc -p client",
+    "test": "vitest run client server",
+    "e2e": "playwright test",
+    "e2e:docker": "playwright test",
+    "docker": "node scripts/env.mjs && docker compose up -d --build --wait",
+    "docker:stop": "docker compose down",
+    "docker:logs": "docker compose logs -f"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "concurrently": "^10.1.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

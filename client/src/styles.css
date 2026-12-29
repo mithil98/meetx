@@ -1,0 +1,132 @@
+@import '@fontsource-variable/onest/wght.css';
+@import 'tailwindcss';
+
+/*
+ * Design tokens. light-dark() picks the first colour in a light theme and the second in a dark one.
+ * The call screen is always dark: it sets "scheme-dark", and the same tokens follow.
+ *
+ * Shapes: buttons are round, fields are 12px, tiles and panels are 16px.
+ */
+@theme {
+  --color-*: initial;
+
+  --color-page: light-dark(#f7f8fa, #14161b);
+  --color-surface: light-dark(#ffffff, #1f222a);
+  --color-control: light-dark(#e6e9ef, #323743);
+  --color-line: light-dark(#d3d7e0, #3b414f);
+  --color-field: light-dark(#7b8294, #7a8194);
+  --color-text: light-dark(#16181d, #f2f3f6);
+  --color-muted: light-dark(#596073, #aeb4c2);
+
+  --color-accent: light-dark(#2b50e8, #8ea6ff);
+  --color-on-accent: light-dark(#ffffff, #10183a);
+  --color-danger: #d4293b;
+  --color-on-danger: #ffffff;
+  --color-danger-text: light-dark(#b81f30, #ff8b95);
+  --color-scrim: rgb(12 14 18 / 0.72);
+  --color-white: #ffffff;
+
+  /* People without a camera get one of these. White text is readable on all of them. */
+  --color-person-1: #c2410c;
+  --color-person-2: #0f766e;
+  --color-person-3: #7e3794;
+  --color-person-4: #8f5a06;
+  --color-person-5: #2b50e8;
+  --color-person-6: #be185d;
+  --color-person-7: #3f6212;
+  --color-person-8: #475569;
+
+  --font-sans: 'Onest Variable', system-ui, sans-serif;
+  --radius-tile: 16px;
+  --radius-field: 12px;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-appear: appear 200ms var(--ease-out) both;
+  --animate-float-up: float-up 3.2s ease-out both;
+  --animate-talk: talk 700ms ease-in-out infinite alternate;
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes float-up {
+    0% {
+      opacity: 0;
+      transform: translateY(40px) scale(0.6);
+    }
+    12% {
+      opacity: 1;
+      transform: none;
+    }
+    75% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-38vh);
+    }
+  }
+  @keyframes talk {
+    from {
+      transform: scaleY(0.35);
+    }
+  }
+}
+
+/* A phone held sideways has very little height. */
+@custom-variant short (@media (max-height: 480px));
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background: var(--color-page);
+    color: var(--color-text);
+    text-rendering: geometricPrecision;
+  }
+  button,
+  [type='checkbox'],
+  select,
+  summary {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  :disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  dialog::backdrop {
+    background: var(--color-scrim);
+  }
+}
+
+/* A menu that opens next to its button. The browser closes it on Escape or an outside click. */
+@utility popover {
+  position: fixed;
+  inset: auto;
+  margin: 8px 0;
+  position-area: top;
+  position-try-fallbacks: flip-block;
+  max-width: calc(100vw - 16px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition: none !important;
+  }
+  /* Reactions stay still, then disappear. */
+  .animate-float-up {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,19 @@
+# Video server settings inside Docker. Without Docker, livekit.yaml is used. Keys come from .env.
+port: 7880
+bind_addresses:
+  # All addresses inside the container. compose.yaml opens the ports for this computer only.
+  - 0.0.0.0
+rtc:
+  tcp_port: 7881
+  udp_port: 7882
+  use_external_ip: false
+  # Browsers cannot reach the container's own address (172.x), so tell them to use this computer.
+  node_ip: 127.0.0.1
+room:
+  # Only the MeetX server may create rooms, so nobody can skip the waiting room.
+  auto_create: false
+# A person that a host removed cannot use the old pass again.
+token_revocation:
+  enabled: true
+logging:
+  level: warn

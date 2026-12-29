@@ -1,0 +1,21 @@
+# Secrets and private data must never be sent to Docker.
+**/.env
+**/.env.*
+!.env.example
+data
+.livekit
+/*.png
+/*.skill
+
+# Made again inside the image, for Linux.
+**/node_modules
+client/dist
+client/public/vision
+
+# Not needed to run the app.
+.git
+e2e
+test-results
+playwright-report
+**/*.test.ts
+**/*.md

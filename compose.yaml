@@ -1,0 +1,52 @@
+# Runs MeetX in two containers: the app (website and API) and the video server.
+# Start it with "npm run docker". Every port is open for this computer only (127.0.0.1).
+name: meetx
+
+services:
+  app:
+    build: .
+    image: meetx-app
+    restart: unless-stopped
+    depends_on:
+      video:
+        condition: service_healthy
+    ports:
+      - 127.0.0.1:3001:3001
+    environment:
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:?run "npm run docker", it creates .env}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:?run "npm run docker", it creates .env}
+      # Two addresses for the same video server: browsers are outside Docker, the app is inside.
+      LIVEKIT_URL: ${LIVEKIT_URL:?run "npm run docker", it creates .env}
+      LIVEKIT_INTERNAL_URL: ws://video:7880
+    volumes:
+      # Meetings survive when the container is rebuilt.
+      - data:/data
+    # The containers need no special system rights and write nowhere except /data.
+    # So somebody who breaks in gets no rights and cannot change the program.
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  video:
+    image: livekit/livekit-server:v1.14.1
+    command: --config /livekit.yaml
+    restart: unless-stopped
+    ports:
+      - 127.0.0.1:7880:7880 # joining a call
+      - 127.0.0.1:7882:7882/udp # sound and video
+      - 127.0.0.1:7881:7881 # sound and video when UDP is blocked
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET}"
+    volumes:
+      - ./livekit.docker.yaml:/livekit.yaml:ro
+    healthcheck:
+      test: wget -q --spider http://127.0.0.1:7880
+      interval: 10s
+      start_period: 20s
+      start_interval: 1s # quick checks while starting, because the app waits for this
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+volumes:
+  data:

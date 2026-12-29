@@ -1,0 +1,20 @@
+{
+  "name": "meetx-client",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "predev": "node ../scripts/vision.mjs",
+    "dev": "vite",
+    "prebuild": "node ../scripts/vision.mjs",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@fontsource-variable/onest": "^6.0.1",
+    "@livekit/components-react": "^2.9.26",
+    "@livekit/track-processors": "^0.9.1",
+    "@phosphor-icons/react": "^2.1.10",
+    "livekit-client": "^2.26.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

@@ -1,0 +1,8 @@
+node_modules
+dist
+.env
+.livekit
+data
+test-results
+playwright-report
+client/public/vision
