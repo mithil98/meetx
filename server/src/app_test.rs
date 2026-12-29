@@ -235,6 +235,7 @@ async fn guests_cannot_do_host_actions() {
             ("POST", "/mute", json!({ "source": "mic" })),
             ("POST", "/lower-hands", json!({})),
             ("PUT", "/people/somebody/host", json!({ "host": true })),
+            ("PUT", "/people/somebody/signs", json!({ "allowed": false })),
             ("DELETE", "/people/somebody", Value::Null),
             ("POST", "/end", Value::Null),
         ] {
@@ -260,6 +261,32 @@ async fn new_permissions_reach_the_others_when_one_person_just_left() {
 }
 
 #[tokio::test]
+async fn a_host_controls_sign_language_captions() {
+    let test = Test::new().await;
+    let host = test.new_meeting().await;
+    *test.video.people.lock().unwrap() = vec![host.identity.clone(), "sara".into()];
+    let info = || serde_json::from_str::<Value>(&test.video.metadata.lock().unwrap()).unwrap();
+    let signs = format!("{}/people/sara/signs", host.path);
+
+    let settings = json!({ "settings": { "allowSigns": false } });
+    test.call("PATCH", &host.path, settings, &host.session).await;
+    assert_eq!((&info()["settings"]["allowSigns"], &info()["settings"]["showSigns"]), (&json!(false), &json!(true)));
+
+    // Twice, but she is in the list only once.
+    for _ in 0..2 {
+        let (status, _) = test.call("PUT", &signs, json!({ "allowed": false }), &host.session).await;
+        assert_eq!(status, StatusCode::NO_CONTENT);
+    }
+    assert_eq!(info()["signsOff"], json!(["sara"]));
+    test.call("PUT", &signs, json!({ "allowed": true }), &host.session).await;
+    assert_eq!(info()["signsOff"], json!([]));
+
+    let unknown = format!("{}/people/nobody/signs", host.path);
+    let (status, _) = test.call("PUT", &unknown, json!({ "allowed": false }), &host.session).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
 async fn bad_requests_get_an_answer_that_the_app_can_show() {
     let test = Test::new().await;
     let host = test.new_meeting().await;
@@ -279,9 +306,9 @@ async fn bad_requests_get_an_answer_that_the_app_can_show() {
     }
 }
 
-/// A row exactly as the earlier Node.js server saved it. Meetings must survive the update.
+/// A row exactly as an earlier version saved it. Meetings must survive the update.
 #[test]
-fn meetings_from_the_nodejs_server_still_open() {
+fn meetings_from_an_earlier_version_still_open() {
     let data = tempfile::tempdir().unwrap();
     let folder = data.path().to_str().unwrap();
     let row = r#"{"code":"abc-defg-hij","title":"Team","hostKeyHash":"h","settings":{"access":"locked","allowMic":true,"allowCamera":true,"allowScreen":false,"allowChat":true,"allowReactions":true},"hosts":["a"],"removed":["b"]}"#;
@@ -291,6 +318,7 @@ fn meetings_from_the_nodejs_server_still_open() {
 
     let Ok(meeting) = store.find("abc-defg-hij") else { panic!("the meeting did not open") };
     assert_eq!(meeting.title, "Team");
-    // The same text again, so the Node.js server could also still read it.
-    assert_eq!(serde_json::to_string(&meeting).unwrap(), row);
+    assert!(!meeting.settings.allow_screen && meeting.is_host("a") && meeting.removed == ["b"]);
+    // These did not exist yet.
+    assert!(meeting.settings.allow_signs && meeting.settings.show_signs && meeting.signs_off.is_empty());
 }

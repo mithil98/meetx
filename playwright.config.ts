@@ -11,9 +11,11 @@ export default defineConfig({
   timeout: 45_000,
   reporter: 'line',
   projects: [
-    { name: 'calls', testIgnore: 'docker.spec.ts' },
+    { name: 'calls', testIgnore: ['docker.spec.ts', 'signs.spec.ts'] },
+    // Reading signs keeps the processor busy, and other tests measure moving video. To run it alone, add: --project=signs --no-deps
+    { name: 'signs', testMatch: 'signs.spec.ts', dependencies: ['calls'] },
     // Restarts the app, so it waits until all calls are finished.
-    ...(docker ? [{ name: 'restart', testMatch: 'docker.spec.ts', dependencies: ['calls'] }] : []),
+    ...(docker ? [{ name: 'restart', testMatch: 'docker.spec.ts', dependencies: ['calls', 'signs'] }] : []),
   ],
   use: {
     baseURL: docker ? 'http://localhost:3001' : (process.env.MEETX_URL ?? 'http://localhost:5173'),

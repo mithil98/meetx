@@ -85,6 +85,7 @@ pub fn router(config: Config) -> Result<Router, Box<dyn Error>> {
         .route("/meetings/{code}/mute", post(mute))
         .route("/meetings/{code}/lower-hands", post(lower_hands))
         .route("/meetings/{code}/people/{identity}/host", put(set_host))
+        .route("/meetings/{code}/people/{identity}/signs", put(set_signs))
         .route("/meetings/{code}/people/{identity}", delete(remove))
         .route("/meetings/{code}/end", post(end))
         .fallback(unknown)
@@ -164,6 +165,11 @@ impl Server {
         self.video.apply_permissions(&self.store.find(code)?, &present).await
     }
 
+    async fn still_here(&self, code: &str, identity: &str) -> Result<(), AppError> {
+        let here = self.video.people(code).await?.iter().any(|person| person.identity == identity);
+        if here { Ok(()) } else { Err(Refused(StatusCode::NOT_FOUND, "This person already left.")) }
+    }
+
     async fn wait(&self, code: &str, request_id: String) -> Result<JoinAnswer, AppError> {
         let people = self.video.people(code).await?;
         let meeting = self.store.find(code)?;
@@ -181,6 +187,7 @@ async fn create(State(app): App) -> Result<(StatusCode, Json<NewMeeting>), AppEr
         settings: Settings::default(),
         hosts: vec![],
         removed: vec![],
+        signs_off: vec![],
     };
     app.store.add(&meeting)?;
     Ok((StatusCode::CREATED, Json(NewMeeting { code: meeting.code, host_key })))
@@ -315,6 +322,8 @@ struct SettingsChange {
     allow_screen: Option<bool>,
     allow_chat: Option<bool>,
     allow_reactions: Option<bool>,
+    allow_signs: Option<bool>,
+    show_signs: Option<bool>,
 }
 
 async fn change(State(app): App, Path(code): Path<String>, headers: HeaderMap, body: Body<ChangeBody>) -> Done {
@@ -335,6 +344,8 @@ async fn change(State(app): App, Path(code): Path<String>, headers: HeaderMap, b
             allow_screen: new.allow_screen.unwrap_or(old.allow_screen),
             allow_chat: new.allow_chat.unwrap_or(old.allow_chat),
             allow_reactions: new.allow_reactions.unwrap_or(old.allow_reactions),
+            allow_signs: new.allow_signs.unwrap_or(old.allow_signs),
+            show_signs: new.show_signs.unwrap_or(old.show_signs),
         };
         Ok(())
     })?;
@@ -399,9 +410,7 @@ async fn set_host(
 ) -> Done {
     let me = app.host_only(&headers, &code)?;
     let HostBody { host } = valid(body)?;
-    if !app.video.people(&code).await?.iter().any(|person| person.identity == identity) {
-        return Err(Refused(StatusCode::NOT_FOUND, "This person already left."));
-    }
+    app.still_here(&code, &identity).await?;
     app.change_as_host(&code, &me, |meeting| {
         meeting.hosts.retain(|other| *other != identity);
         if host {
@@ -409,6 +418,32 @@ async fn set_host(
         }
         if meeting.hosts.is_empty() {
             return Err(Refused(StatusCode::CONFLICT, "A meeting needs at least one host."));
+        }
+        Ok(())
+    })?;
+    app.apply(&code).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize)]
+struct SignsBody {
+    allowed: bool,
+}
+
+/// Turns the sign language captions of one person off or on. Everybody's app ignores captions of people who are off.
+async fn set_signs(
+    State(app): App,
+    Path((code, identity)): Path<(String, String)>,
+    headers: HeaderMap,
+    body: Body<SignsBody>,
+) -> Done {
+    let me = app.host_only(&headers, &code)?;
+    let SignsBody { allowed } = valid(body)?;
+    app.still_here(&code, &identity).await?;
+    app.change_as_host(&code, &me, |meeting| {
+        meeting.signs_off.retain(|other| *other != identity);
+        if !allowed {
+            meeting.signs_off.push(identity);
         }
         Ok(())
     })?;

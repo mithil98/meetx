@@ -48,6 +48,8 @@ export const hostApi = (code: string, session: string) => ({
   lowerHands: (identity?: string) => call<void>('POST', `/${code}/lower-hands`, { identity }, session),
   setHost: (identity: string, host: boolean) =>
     call<void>('PUT', `/${code}/people/${identity}/host`, { host }, session),
+  setSigns: (identity: string, allowed: boolean) =>
+    call<void>('PUT', `/${code}/people/${identity}/signs`, { allowed }, session),
   remove: (identity: string) => call<void>('DELETE', `/${code}/people/${identity}`, undefined, session),
   end: () => call<void>('POST', `/${code}/end`, undefined, session),
 });

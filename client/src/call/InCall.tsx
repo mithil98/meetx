@@ -7,6 +7,9 @@ import { DetailsPanel } from '../panels/DetailsPanel';
 import { HostPanel } from '../panels/HostPanel';
 import { PeoplePanel } from '../panels/PeoplePanel';
 import { SettingsDialog } from '../settings/SettingsDialog';
+import { SignPanel } from '../sign/SignPanel';
+import { useRecognition } from '../sign/useRecognition';
+import { useSignCaptions } from '../sign/useSignCaptions';
 import { saveMeeting } from '../storage';
 import { run } from '../ui/toasts';
 import { CaptionsView } from './CaptionsView';
@@ -25,7 +28,7 @@ import { useRoomNews } from './useRoomNews';
 import { useShortcuts } from './useShortcuts';
 import { useWaiting } from './useWaiting';
 
-export type PanelName = 'people' | 'chat' | 'details' | 'host';
+export type PanelName = 'people' | 'chat' | 'details' | 'host' | 'sign';
 
 /** Everything on screen during a call. Each feature lives in its own hook or component. */
 export function InCall({ code, session }: { code: string; session: string }) {
@@ -43,6 +46,8 @@ export function InCall({ code, session }: { code: string; session: string }) {
 
   const media = useMyMedia(info);
   const captions = useCaptions(media.micOn);
+  const recognition = useRecognition();
+  const signs = useSignCaptions(info, recognition);
   const recording = useRecording();
   const reactions = useReactions(info);
   const chat = useChat(info, panel === 'chat', () => setPanel('chat'));
@@ -98,7 +103,7 @@ export function InCall({ code, session }: { code: string; session: string }) {
             stopSharing={() => media.setSharing(false)}
           />
           <ReactionsView shown={reactions.shown} />
-          {captions.on && <CaptionsView lines={captions.lines} />}
+          <CaptionsView spoken={captions.lines} spokenOn={captions.on} recognition={recognition} signs={signs} />
         </main>
 
         {panel === 'chat' && <ChatPanel chat={chat} info={info} onClose={closePanel} />}
@@ -115,6 +120,7 @@ export function InCall({ code, session }: { code: string; session: string }) {
           />
         )}
         {panel === 'details' && <DetailsPanel code={code} info={info} host={host} onClose={closePanel} />}
+        {panel === 'sign' && <SignPanel recognition={recognition} captions={signs} onClose={closePanel} />}
         {panel === 'host' && info.isHost && <HostPanel info={info} host={host} onClose={closePanel} />}
       </div>
 
@@ -123,6 +129,8 @@ export function InCall({ code, session }: { code: string; session: string }) {
         info={info}
         media={media}
         captions={captions}
+        signs={signs}
+        recognising={recognition.on}
         recording={recording}
         handUp={handUp}
         onHand={toggleHand}

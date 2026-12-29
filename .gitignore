@@ -7,3 +7,4 @@ data
 test-results
 playwright-report
 client/public/vision
+e2e/.film

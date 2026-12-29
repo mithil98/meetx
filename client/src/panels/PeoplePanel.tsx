@@ -1,5 +1,5 @@
 import { useParticipants, useRoomContext } from '@livekit/components-react';
-import { DotsThreeVertical, HandPalm, Microphone, MicrophoneSlash, PushPin, Star, UserMinus, VideoCameraSlash } from '../call/icons';
+import { DotsThreeVertical, HandPalm, HandPeace, Microphone, MicrophoneSlash, PushPin, Star, UserMinus, VideoCameraSlash } from '../call/icons';
 import { type Participant, Track } from 'livekit-client';
 import type { Access, WaitingPerson } from '../../../shared/types';
 import type { HostApi } from '../api';
@@ -111,6 +111,7 @@ function PersonRow({ participant, info, host, pinned, onPin }: PersonRowProps) {
   const person = usePerson(participant);
   const { identity, isLocal } = participant;
   const isHost = info.hosts.includes(identity);
+  const signsOff = info.signsOff.includes(identity);
   const canManage = info.isHost && !isLocal;
   const id = `${identity}:${Track.Source.Camera}`;
 
@@ -163,6 +164,9 @@ function PersonRow({ participant, info, host, pinned, onPin }: PersonRowProps) {
                 Turn off camera
               </MenuItem>
             )}
+            <MenuItem icon={<HandPeace size={20} />} onClick={() => run(host.setSigns(identity, signsOff))}>
+              {signsOff ? 'Allow sign captions' : 'Turn off sign captions'}
+            </MenuItem>
             <MenuItem icon={<Star size={20} />} onClick={() => run(host.setHost(identity, !isHost))}>
               {isHost ? 'Remove as host' : 'Make a host'}
             </MenuItem>

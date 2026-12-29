@@ -45,7 +45,12 @@ impl Video {
 
     /// Shows the title, settings and hosts to everybody in the call.
     pub async fn show_info(&self, meeting: &Meeting) -> Result<(), AppError> {
-        let info = RoomInfo { title: &meeting.title, settings: &meeting.settings, hosts: &meeting.hosts };
+        let info = RoomInfo {
+            title: &meeting.title,
+            settings: &meeting.settings,
+            hosts: &meeting.hosts,
+            signs_off: &meeting.signs_off,
+        };
         self.rooms.update_room_metadata(&meeting.code, &serde_json::to_string(&info)?).await?;
         Ok(())
     }

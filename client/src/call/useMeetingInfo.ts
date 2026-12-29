@@ -4,7 +4,17 @@ import type { RoomInfo } from '../../../shared/types';
 const EMPTY: RoomInfo = {
   title: '',
   hosts: [],
-  settings: { access: 'ask', allowMic: true, allowCamera: true, allowScreen: true, allowChat: true, allowReactions: true },
+  signsOff: [],
+  settings: {
+    access: 'ask',
+    allowMic: true,
+    allowCamera: true,
+    allowScreen: true,
+    allowChat: true,
+    allowReactions: true,
+    allowSigns: true,
+    showSigns: true,
+  },
 };
 
 /** The title, settings and hosts, as set by our server. */

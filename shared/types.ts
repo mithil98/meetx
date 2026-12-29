@@ -11,10 +11,20 @@ export type Settings = {
   allowScreen: boolean;
   allowChat: boolean;
   allowReactions: boolean;
+  /** Share sign language captions. */
+  allowSigns: boolean;
+  /** Shows sign language captions in this meeting. This one is for everybody, also for hosts. */
+  showSigns: boolean;
 };
 
 /** Stored in the video room by our server. People in the call can read it but not change it. */
-export type RoomInfo = { title: string; settings: Settings; hosts: string[] };
+export type RoomInfo = {
+  title: string;
+  settings: Settings;
+  hosts: string[];
+  /** People whose sign language captions a host turned off. */
+  signsOff: string[];
+};
 
 export type MeetingSummary = { code: string; title: string; access: Access; people: number };
 

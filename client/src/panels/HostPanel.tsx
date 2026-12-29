@@ -12,12 +12,13 @@ const ACCESS: { value: Access; label: string; detail: string }[] = [
   { value: 'locked', label: 'Locked', detail: 'Nobody new can join.' },
 ];
 
-const RULES: { key: Exclude<keyof Settings, 'access'>; label: string }[] = [
+const RULES: { key: Exclude<keyof Settings, 'access' | 'showSigns'>; label: string }[] = [
   { key: 'allowMic', label: 'Turn on their microphone' },
   { key: 'allowCamera', label: 'Turn on their camera' },
   { key: 'allowScreen', label: 'Share their screen' },
   { key: 'allowChat', label: 'Send chat messages' },
   { key: 'allowReactions', label: 'Send reactions' },
+  { key: 'allowSigns', label: 'Share sign language captions' },
 ];
 
 export function HostPanel({ info, host, onClose }: { info: MeetingInfo; host: HostApi; onClose: () => void }) {
@@ -58,6 +59,17 @@ export function HostPanel({ info, host, onClose }: { info: MeetingInfo; host: Ho
             ))}
           </div>
           <p className="mt-2 text-sm text-muted">Hosts can always do all of this.</p>
+        </section>
+        <section aria-label="For the whole meeting">
+          <h3 className="font-medium">For the whole meeting</h3>
+          <div className="mt-1">
+            <Switch
+              label="Show sign language captions"
+              detail="Off hides them for everyone, also those of hosts."
+              checked={settings.showSigns}
+              onChange={(showSigns) => change({ showSigns })}
+            />
+          </div>
         </section>
       </div>
     </Panel>

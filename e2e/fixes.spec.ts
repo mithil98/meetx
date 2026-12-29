@@ -71,11 +71,10 @@ test('a waiting guest survives a connection problem and a server restart', async
 test('a button pressed right after joining does not start a second microphone', async ({ browser }) => {
   const host = await newPerson(browser, 'Priya Nair');
   await host.addInitScript(() => {
-    // A slow connection: publishing the camera and microphone takes longer.
-    const real = RTCPeerConnection.prototype.setRemoteDescription;
-    RTCPeerConnection.prototype.setRemoteDescription = async function (description) {
-      await new Promise((done) => setTimeout(done, 1500));
-      return real.call(this, description);
+    // A slow connection: every message to the video server leaves 1.5 seconds late, in the same order.
+    const send = WebSocket.prototype.send;
+    WebSocket.prototype.send = function (data) {
+      setTimeout(() => this.readyState === WebSocket.OPEN && send.call(this, data), 1500);
     };
     const ask = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
     const asked: unknown[] = [];

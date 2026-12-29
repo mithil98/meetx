@@ -12,8 +12,9 @@ pub enum Access {
 }
 
 /// What guests may do. Hosts may always do everything.
+/// "default" fills in settings that did not exist yet when a meeting was saved.
 #[derive(Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(default, rename_all = "camelCase")]
 pub struct Settings {
     pub access: Access,
     pub allow_mic: bool,
@@ -21,6 +22,10 @@ pub struct Settings {
     pub allow_screen: bool,
     pub allow_chat: bool,
     pub allow_reactions: bool,
+    /// Share sign language captions.
+    pub allow_signs: bool,
+    /// Shows sign language captions in this meeting. This one is for everybody, also for hosts.
+    pub show_signs: bool,
 }
 
 impl Default for Settings {
@@ -32,6 +37,8 @@ impl Default for Settings {
             allow_screen: true,
             allow_chat: true,
             allow_reactions: true,
+            allow_signs: true,
+            show_signs: true,
         }
     }
 }
@@ -47,6 +54,9 @@ pub struct Meeting {
     /// Identities of the hosts and the people who were removed.
     pub hosts: Vec<String>,
     pub removed: Vec<String>,
+    /// People whose sign language captions a host turned off.
+    #[serde(default)]
+    pub signs_off: Vec<String>,
 }
 
 impl Meeting {
@@ -57,10 +67,12 @@ impl Meeting {
 
 /// Stored in the video room by our server. People in the call can read it but not change it.
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RoomInfo<'a> {
     pub title: &'a str,
     pub settings: &'a Settings,
     pub hosts: &'a [String],
+    pub signs_off: &'a [String],
 }
 
 #[derive(Serialize)]

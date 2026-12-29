@@ -7,6 +7,7 @@ import {
   FileText,
   Gear,
   HandPalm,
+  HandPeace,
   Info,
   Keyboard,
   Microphone,
@@ -31,6 +32,7 @@ import { setPrefs, usePrefs } from '../storage';
 import { cx } from '../ui/cx';
 import { MenuItem, Popover } from '../ui/Popover';
 import { saveFile } from '../ui/saveFile';
+import type { SignCaptions } from '../sign/useSignCaptions';
 import { REACTIONS } from './messages';
 import type { PanelName } from './InCall';
 import type { Layout } from './Stage';
@@ -44,6 +46,8 @@ type ControlBarProps = {
   info: MeetingInfo;
   media: MyMedia;
   captions: ReturnType<typeof useCaptions>;
+  signs: SignCaptions;
+  recognising: boolean;
   recording: Recording;
   handUp: boolean;
   onHand: () => void;
@@ -62,7 +66,7 @@ type ControlBarProps = {
 };
 
 export function ControlBar(props: ControlBarProps) {
-  const { code, info, media, captions, handUp, onHand, onReact, panel, onPanel, unread, peopleCount, waitingCount } = props;
+  const { code, info, media, captions, recognising, handUp, onHand, onReact, panel, onPanel, unread, peopleCount, waitingCount } = props;
   return (
     <footer className="flex shrink-0 items-center gap-4 px-3 py-3 lg:grid lg:grid-cols-[1fr_auto_1fr] short:py-1.5">
       <p className="hidden min-w-0 items-center gap-3 truncate pl-2 lg:flex">
@@ -121,6 +125,15 @@ export function ControlBar(props: ControlBarProps) {
           onClick={captions.toggle}
         >
           <ClosedCaptioning size={22} />
+        </RoundButton>
+        <RoundButton
+          className="max-lg:hidden"
+          label="Sign Language Translation"
+          aria-expanded={panel === 'sign'}
+          active={recognising}
+          onClick={() => onPanel('sign')}
+        >
+          <HandPeace size={22} />
         </RoundButton>
         <RoundButton label={handUp ? 'Lower your hand' : 'Raise your hand'} active={handUp} onClick={onHand}>
           <HandPalm size={22} weight={handUp ? 'fill' : 'regular'} />
@@ -234,11 +247,13 @@ const LAYOUTS: { id: Layout; label: string; icon: ReactNode }[] = [
 ];
 
 function MoreMenu(props: ControlBarProps) {
-  const { info, media, captions, recording, onReact, onPanel, layout, onLayout, onPip, onDialog, unread, peopleCount } = props;
+  const { info, media, captions, signs, recording, onReact, onPanel, layout, onLayout, onPip, onDialog, unread, peopleCount } = props;
   const [, update] = useState(0);
 
   function saveCaptions() {
-    const lines = captions.saved.current.map(({ at, name, text }) => `${new Date(at).toLocaleTimeString()}  ${name}: ${text}`);
+    const lines = [...captions.saved.current, ...signs.lines]
+      .toSorted((a, b) => a.at - b.at)
+      .map(({ at, name, text }) => `${new Date(at).toLocaleTimeString()}  ${name}: ${text}`);
     saveFile(new Blob([lines.join('\n')], { type: 'text/plain' }), `meetx-captions-${props.code}.txt`);
   }
 
@@ -282,6 +297,12 @@ function MoreMenu(props: ControlBarProps) {
         <MenuItem icon={<MonitorArrowUp size={20} />} onClick={() => media.setSharing(!media.sharing)}>
           {media.sharing ? 'Stop sharing your screen' : 'Share your screen'}
         </MenuItem>
+      </div>
+
+      <div className="lg:hidden">
+        <MenuItem icon={<HandPeace size={20} />} onClick={() => onPanel('sign')}>
+          Sign Language Translation
+        </MenuItem>
         <Line />
       </div>
 
@@ -296,7 +317,7 @@ function MoreMenu(props: ControlBarProps) {
           {recording.recording ? 'Stop recording and save' : 'Record this meeting'}
         </MenuItem>
       )}
-      {captions.saved.current.length > 0 && (
+      {captions.saved.current.length + signs.lines.length > 0 && (
         <MenuItem icon={<FileText size={20} />} onClick={saveCaptions}>
           Save captions as text
         </MenuItem>
