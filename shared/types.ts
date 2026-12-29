@@ -1,4 +1,4 @@
-// Types used by both the server and the browser app.
+// What the server sends to the browser app. server/src/types.rs describes the same data in Rust, so change both files.
 
 /** open: anyone with the link walks in. ask: the host lets people in. locked: nobody new. */
 export type Access = 'open' | 'ask' | 'locked';

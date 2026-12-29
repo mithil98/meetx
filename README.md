@@ -13,7 +13,7 @@ A group video meeting app for the browser, like Google Meet. Start a meeting, sh
 
 ## Built with
 
-React, TypeScript, Tailwind CSS, Motion, Node.js, Express, SQLite, [LiveKit](https://github.com/livekit/livekit) (WebRTC video
+React, TypeScript, Tailwind CSS, Motion, Rust, Axum, SQLite, [LiveKit](https://github.com/livekit/livekit) (WebRTC video
 server) and Docker.
 
 ## Run it
@@ -27,11 +27,12 @@ npm run docker
 Open http://localhost:3001. To try a call alone, open the meeting link in a private window too.
 Stop it with `npm run docker:stop`.
 
-To change the code on Windows, run `npm install` and `npm run dev`, then open http://localhost:5173.
+To change the code on Windows, install [Rust](https://rustup.rs), run `npm install` and `npm run dev`, then open
+http://localhost:5173. After a change in `server`, stop it and run `npm run dev` again.
 
 ## Tests
 
-After `npm install`, run `npm test` for the unit tests and `npm run e2e` for real calls between Chrome windows.
+With Rust and `npm install`, run `npm test` for the unit tests and `npm run e2e` for real calls between Chrome windows.
 
 ## Limits
 
