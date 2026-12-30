@@ -32,9 +32,14 @@ export async function makeFilm(): Promise<string | undefined> {
     const good = (clip: Buffer) => createHash('sha256').update(clip).digest('hex') === hash;
     if (existsSync(file) && good(readFileSync(file))) continue;
     if (i > 0) await wait(10_000); // Zenodo asks programs for this pause.
-    const answer = await fetch(ZIP, { headers: { Range: `bytes=${bytes}` } });
-    if (answer.status !== 206) return `Zenodo did not give the film of real signers (${answer.status}). Try again later.`;
-    const clip = inflateRawSync(Buffer.from(await answer.arrayBuffer()));
+    let clip: Buffer;
+    try {
+      const answer = await fetch(ZIP, { headers: { Range: `bytes=${bytes}` } });
+      if (answer.status !== 206) return `Zenodo did not give the film of real signers (${answer.status}). Try again later.`;
+      clip = inflateRawSync(Buffer.from(await answer.arrayBuffer()));
+    } catch (problem) {
+      return `The film of real signers did not download: ${(problem as Error).message}`;
+    }
     if (!good(clip)) return 'The downloaded film is damaged.';
     writeFileSync(file, clip);
   }

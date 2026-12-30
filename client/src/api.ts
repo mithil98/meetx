@@ -1,9 +1,20 @@
-import type { JoinAnswer, MeetingSummary, MuteSource, RequestAnswer, Settings, WaitingPerson } from '../../shared/types';
+import type {
+  JoinAnswer,
+  ListedMeeting,
+  Me,
+  MeetingSummary,
+  MuteSource,
+  MyStatus,
+  Plan,
+  RequestAnswer,
+  Settings,
+  WaitingPerson,
+} from '../../shared/types';
 
 async function call<T>(method: string, path: string, body?: unknown, session?: string): Promise<T> {
   let answer: Response;
   try {
-    answer = await fetch(`/api/meetings${path}`, {
+    answer = await fetch(`/api${path}`, {
       method,
       headers: {
         ...(body !== undefined && { 'Content-Type': 'application/json' }),
@@ -28,29 +39,55 @@ export class ApiError extends Error {
   }
 }
 
-export const createMeeting = () => call<{ code: string; hostKey: string }>('POST', '');
-export const getMeeting = (code: string) => call<MeetingSummary>('GET', `/${code}`);
+// My account. The browser sends the login cookie by itself, and scripts cannot read it.
+export const getMe = () => call<{ me: Me | null; google: boolean }>('GET', '/me');
+export const signUp = (who: { name: string; email: string; password: string }) => call<Me>('POST', '/signup', who);
+export const signIn = (who: { email: string; password: string }) => call<Me>('POST', '/login', who);
+export const signOut = () => call<void>('POST', '/logout');
+export const rename = (name: string) => call<Me>('PATCH', '/me', { name });
+export const changePassword = (change: { current?: string; new: string }) => call<Me>('PUT', '/me/password', change);
+/** Answers with the page of Google where the person continues. */
+export const connectGoogle = (password: string) => call<{ address: string }>('POST', '/me/google', { password });
+export const disconnectGoogle = (password: string) => call<Me>('DELETE', '/me/google', { password });
+export const deleteAccount = (password?: string) => call<void>('DELETE', '/me', { password });
+
+// My meetings
+export const myMeetings = () => call<ListedMeeting[]>('GET', '/me/meetings');
+export const bringMeetings = (meetings: { code: string; hostKey?: string; at: number }[]) =>
+  call<void>('POST', '/me/meetings', { meetings });
+export const changeMeeting = (code: string, change: { title: string; plan: Plan | null }) =>
+  call<void>('PUT', `/me/meetings/${code}`, change);
+export const deleteMeeting = (code: string) => call<void>('DELETE', `/me/meetings/${code}`);
+
+export const createMeeting = (details: { title?: string; plan?: Plan } = {}) =>
+  call<{ code: string }>('POST', '/meetings', details);
+export const getMeeting = (code: string) => call<MeetingSummary>('GET', `/meetings/${code}`);
 export const join = (code: string, who: { name: string; hostKey?: string; session?: string }) =>
-  call<JoinAnswer>('POST', `/${code}/join`, who);
-export const checkRequest = (code: string, id: string) => call<RequestAnswer>('GET', `/${code}/requests/${id}`);
+  call<JoinAnswer>('POST', `/meetings/${code}/join`, who);
+export const checkRequest = (code: string, id: string) => call<RequestAnswer>('GET', `/meetings/${code}/requests/${id}`);
 /** "keepalive" lets this finish while the page closes. */
 export const stopWaiting = (code: string, id: string) =>
   void fetch(`/api/meetings/${code}/requests/${id}`, { method: 'DELETE', keepalive: true }).catch(() => {});
 
+/** Shows something about me to everybody in the call. Only the server may change this, or a guest could change their name. */
+export const statusApi = (code: string, session: string) => (change: MyStatus) =>
+  call<void>('PATCH', `/meetings/${code}/me`, change, session);
+export type SetStatus = ReturnType<typeof statusApi>;
+
 /** Actions for hosts. The server checks the session every time. */
 export const hostApi = (code: string, session: string) => ({
-  waiting: () => call<WaitingPerson[]>('GET', `/${code}/waiting`, undefined, session),
+  waiting: () => call<WaitingPerson[]>('GET', `/meetings/${code}/waiting`, undefined, session),
   answer: (ids: string[], admit: boolean) =>
-    call<WaitingPerson[]>('POST', `/${code}/waiting`, { ids, admit }, session),
+    call<WaitingPerson[]>('POST', `/meetings/${code}/waiting`, { ids, admit }, session),
   change: (change: { title?: string; settings?: Partial<Settings> }) =>
-    call<void>('PATCH', `/${code}`, change, session),
-  mute: (source: MuteSource, identity?: string) => call<void>('POST', `/${code}/mute`, { source, identity }, session),
-  lowerHands: (identity?: string) => call<void>('POST', `/${code}/lower-hands`, { identity }, session),
+    call<void>('PATCH', `/meetings/${code}`, change, session),
+  mute: (source: MuteSource, identity?: string) => call<void>('POST', `/meetings/${code}/mute`, { source, identity }, session),
+  lowerHands: (identity?: string) => call<void>('POST', `/meetings/${code}/lower-hands`, { identity }, session),
   setHost: (identity: string, host: boolean) =>
-    call<void>('PUT', `/${code}/people/${identity}/host`, { host }, session),
+    call<void>('PUT', `/meetings/${code}/people/${identity}/host`, { host }, session),
   setSigns: (identity: string, allowed: boolean) =>
-    call<void>('PUT', `/${code}/people/${identity}/signs`, { allowed }, session),
-  remove: (identity: string) => call<void>('DELETE', `/${code}/people/${identity}`, undefined, session),
-  end: () => call<void>('POST', `/${code}/end`, undefined, session),
+    call<void>('PUT', `/meetings/${code}/people/${identity}/signs`, { allowed }, session),
+  remove: (identity: string) => call<void>('DELETE', `/meetings/${code}/people/${identity}`, undefined, session),
+  end: () => call<void>('POST', `/meetings/${code}/end`, undefined, session),
 });
 export type HostApi = ReturnType<typeof hostApi>;

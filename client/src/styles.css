@@ -41,7 +41,7 @@
   --radius-field: 12px;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --animate-appear: appear 200ms var(--ease-out) both;
+  --animate-appear: appear 200ms var(--ease-out) backwards;
   --animate-float-up: float-up 3.2s ease-out both;
   --animate-talk: talk 700ms ease-in-out infinite alternate;
 
@@ -102,6 +102,10 @@
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
+  /* Titles get the focus only to lead the keyboard to the new page. Nobody can use them. */
+  h1:focus-visible {
+    outline: none;
+  }
   dialog::backdrop {
     background: var(--color-scrim);
   }
@@ -111,7 +115,7 @@
 @utility popover {
   position: fixed;
   inset: auto;
-  margin: 8px 0;
+  margin: 8px;
   position-area: top;
   position-try-fallbacks: flip-block;
   max-width: calc(100vw - 16px);

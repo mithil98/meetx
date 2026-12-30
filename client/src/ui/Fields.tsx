@@ -1,31 +1,72 @@
-import { type ComponentProps, type ReactNode, useId } from 'react';
+import { type ComponentProps, type ReactNode, useId, useState } from 'react';
 import { cx } from './cx';
+import { Eye, EyeSlash } from './icons';
 
 const BOX = 'h-12 w-full rounded-field border border-field bg-surface px-4 text-text placeholder:text-muted';
 
-type TextFieldProps = ComponentProps<'input'> & { label: string; error?: string };
+type TextFieldProps = ComponentProps<'input'> & {
+  label: string;
+  error?: string;
+  /** Help that is always visible, below the field. */
+  hint?: string;
+  /** A small button inside the field, on the right. */
+  extra?: ReactNode;
+};
 
-export function TextField({ label, error, className, ...rest }: TextFieldProps) {
+export function TextField({ label, error, hint, extra, className, ...rest }: TextFieldProps) {
   const id = useId();
   return (
     <div className={cx('flex flex-col gap-2', className)}>
       <label htmlFor={id} className="text-sm font-medium">
         {label}
       </label>
-      <input
-        id={id}
-        type="text"
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
-        className={cx(BOX, error && 'border-danger-text')}
-        {...rest}
-      />
-      {error && (
-        <p id={`${id}-error`} role="alert" className="text-sm text-danger-text">
+      <div className="relative">
+        <input
+          id={id}
+          type="text"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error || hint ? `${id}-help` : undefined}
+          className={cx(BOX, error && 'border-danger-text', extra !== undefined && 'pr-13')}
+          {...rest}
+        />
+        {extra}
+      </div>
+      {error ? (
+        <p id={`${id}-help`} role="alert" className="text-sm text-danger-text">
           {error}
         </p>
+      ) : (
+        hint && (
+          <p id={`${id}-help`} className="text-sm text-muted">
+            {hint}
+          </p>
+        )
       )}
     </div>
+  );
+}
+
+export function PasswordField(props: TextFieldProps) {
+  const [shown, setShown] = useState(false);
+  const label = shown ? 'Hide password' : 'Show password';
+  return (
+    <TextField
+      {...props}
+      type={shown ? 'text' : 'password'}
+      autoCapitalize="none"
+      spellCheck={false}
+      extra={
+        <button
+          type="button"
+          aria-label={label}
+          title={label}
+          onClick={() => setShown(!shown)}
+          className="absolute inset-y-1 right-1 flex w-10 items-center justify-center rounded-[9px] text-muted hover:bg-control hover:text-text"
+        >
+          {shown ? <EyeSlash size={20} /> : <Eye size={20} />}
+        </button>
+      }
+    />
   );
 }
 

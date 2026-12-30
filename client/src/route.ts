@@ -15,8 +15,9 @@ export function findCode(text: string): string | undefined {
 
 export const meetingLink = (code: string) => `${location.origin}/${code}`;
 
-export function go(path: string) {
-  history.pushState(null, '', path);
+export function go(path: string, { replace = false } = {}) {
+  if (replace) history.replaceState(null, '', path);
+  else history.pushState(null, '', path);
   for (const listener of listeners) listener();
 }
 

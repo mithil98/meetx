@@ -1,7 +1,9 @@
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { showLook } from './storage';
 import './styles.css';
 
+showLook();
 const page = document.getElementById('root')!;
 
 createRoot(page, {

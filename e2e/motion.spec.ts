@@ -7,10 +7,10 @@ const movements = (element: Locator) =>
     (node) => node.getAnimations({ subtree: true }).filter((a) => !(a instanceof CSSAnimation) && !(a instanceof CSSTransition)).length,
   );
 
-test('the tiles on the home page join, speak and answer the mouse', async ({ page }) => {
+test('the tiles on the sign-in page join, speak and answer the mouse', async ({ page }) => {
   await page.goto('/');
-  const wall = page.getByRole('button', { name: 'New meeting' }).first().locator('..'); // The empty seat.
-  const lastLetter = wall.getByText('X', { exact: true }).locator('..');
+  const lastLetter = page.getByText('X', { exact: true }).locator('..');
+  const wall = lastLetter.locator('..');
   const ring = lastLetter.locator('> span').last();
   await expect.poll(() => movements(wall)).toBeGreaterThan(0);
   // X speaks last, for only half a second, so wait for the change itself.
@@ -46,8 +46,8 @@ test('nothing moves for people who asked for less movement', async ({ browser })
   const context = await browser.newContext({ reducedMotion: 'reduce' });
   const page = await context.newPage();
   await page.goto('/');
-  const start = page.getByRole('button', { name: 'New meeting' }).first();
-  await expect(start).toHaveCSS('opacity', '1');
-  await start.hover();
+  const lastLetter = page.getByText('X', { exact: true }).locator('..');
+  await expect(lastLetter).toHaveCSS('opacity', '1');
+  await lastLetter.hover();
   expect(await movements(page.locator('body'))).toBe(0);
 });

@@ -1,4 +1,4 @@
-// What the server sends to the browser app. server/src/types.rs describes the same data in Rust, so change both files.
+// What the server and the browser app send to each other.
 
 /** open: anyone with the link walks in. ask: the host lets people in. locked: nobody new. */
 export type Access = 'open' | 'ask' | 'locked';
@@ -26,7 +26,32 @@ export type RoomInfo = {
   signsOff: string[];
 };
 
-export type MeetingSummary = { code: string; title: string; access: Access; people: number };
+export type MeetingSummary = {
+  code: string;
+  title: string;
+  access: Access;
+  people: number;
+  /** I own this meeting. */
+  host: boolean;
+};
+
+/** What people see about their own account. */
+export type Me = { email: string; name: string; picture: string | null; hasPassword: boolean; hasGoogle: boolean };
+
+/** When a meeting takes place, if somebody planned it. startsAt is in milliseconds since 1970. */
+export type Plan = { startsAt: number; minutes: number };
+
+/** One line in my list of meetings. */
+export type ListedMeeting = {
+  code: string;
+  title: string;
+  plan: Plan | null;
+  /** When I made or last joined it. */
+  usedAt: number;
+  host: boolean;
+  /** How many people are in the call now. */
+  people: number;
+};
 
 export type Joined = {
   status: 'joined';
@@ -42,5 +67,8 @@ export type JoinAnswer = Joined | Waiting | { status: 'denied' };
 /** expired: the server no longer knows the request, for example after a restart. Ask again. */
 export type RequestAnswer = JoinAnswer | { status: 'expired' };
 
-export type WaitingPerson = { id: string; name: string };
+/** signedIn is false for guests without an account, who can type any name. */
+export type WaitingPerson = { id: string; name: string; signedIn: boolean };
 export type MuteSource = 'mic' | 'camera' | 'screen';
+/** Facts about me that everybody in the call can see. Only the ones that change are sent. */
+export type MyStatus = { hand?: boolean; captions?: boolean; signs?: boolean; recording?: boolean };

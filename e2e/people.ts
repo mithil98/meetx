@@ -16,8 +16,8 @@ export async function newPerson(browser: Browser, name: string, { cameraOn = tru
     let blockedUntil = 0;
     window.WebSocket = class extends Real {
       constructor(url: string | URL, protocols?: string | string[]) {
-        super(Date.now() < blockedUntil && String(url).includes(':7880') ? 'ws://localhost:9' : url, protocols);
-        if (String(url).includes(':7880')) open.add(this);
+        super(Date.now() < blockedUntil && String(url).includes('/rtc') ? 'ws://localhost:9' : url, protocols);
+        if (String(url).includes('/rtc')) open.add(this);
       }
     };
     Object.assign(window, {
@@ -27,6 +27,12 @@ export async function newPerson(browser: Browser, name: string, { cameraOn = tru
       },
     });
   });
+  // The security policy of the server must not block anything that MeetX needs. Address 9 is the one from above.
+  await context.addInitScript(() =>
+    document.addEventListener('securitypolicyviolation', ({ violatedDirective, blockedURI }) => {
+      if (!blockedURI.includes('localhost:9')) throw new Error(`The security policy blocked ${violatedDirective} ${blockedURI}`);
+    }),
+  );
   const page = await context.newPage();
   page.on('pageerror', (error) => {
     throw new Error(`${name}: ${error.message}`);
@@ -34,13 +40,24 @@ export async function newPerson(browser: Browser, name: string, { cameraOn = tru
   return page;
 }
 
+export const PASSWORD = 'blue kettle 42';
+
+/** Makes an account and signs this browser in, without the form. login.spec.ts tests the form itself. */
+export async function signUp(page: Page, name: string) {
+  const email = `${name.split(' ')[0].toLowerCase()}-${crypto.randomUUID()}@example.com`;
+  const answer = await page.request.post('/api/signup', { data: { name, email, password: PASSWORD } });
+  expect(answer.status()).toBe(201);
+  return email;
+}
+
 export const inCall = (page: Page) => expect(page.getByRole('group', { name: 'Call controls' })).toBeVisible({ timeout: 15_000 });
 
 /** Starts a meeting. "open" lets everybody in without asking. */
 export async function startMeeting(browser: Browser, name = 'Priya Nair', { open = true, ...options }: Options & { open?: boolean } = {}) {
   const host = await newPerson(browser, name, options);
+  await signUp(host, name);
   await host.goto('/');
-  await host.getByRole('button', { name: 'New meeting' }).last().click();
+  await host.getByRole('button', { name: 'New meeting' }).click();
   await host.getByRole('button', { name: 'Join now' }).click();
   await inCall(host);
   if (open) {

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { joinMeeting, openPanel, startMeeting, tile } from './people';
+import { joinMeeting, openPanel, signUp, startMeeting, tile } from './people';
 
 const SIZES = [
   { width: 320, height: 568 },
@@ -69,6 +69,7 @@ test('keyboard shortcuts work', async ({ browser }) => {
 });
 
 test('home explains a wrong code', async ({ page }) => {
+  await signUp(page, 'Priya Nair');
   await page.goto('/');
   await page.getByLabel('Join with a code or link').fill('hello');
   await page.getByRole('button', { name: 'Join', exact: true }).click();

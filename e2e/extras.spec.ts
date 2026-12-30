@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { expectMovingVideo, inCall, joinMeeting, newPerson, startMeeting, tile } from './people';
+import { expectMovingVideo, inCall, joinMeeting, newPerson, signUp, startMeeting, tile } from './people';
 
 test('captions ask first, then show what a person says to everybody who wants captions', async ({ browser }) => {
   const host = await startMeeting(browser);
@@ -69,4 +69,30 @@ test('the camera can be turned off and on again, also from the small window', as
   await expect(tile(host, 'Arjun Mehta').locator('video')).toHaveCount(0);
   await small.getByRole('button', { name: 'Turn on camera' }).click();
   await expectMovingVideo(host, 'Arjun Mehta');
+});
+
+test('the background can be blurred before the call', async ({ browser }) => {
+  const page = await newPerson(browser, 'Priya Nair');
+  await signUp(page, 'Priya Nair');
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New meeting' }).click();
+  /** How much neighbouring pixels of my own picture differ. Blur makes this smaller. */
+  const sharpness = () =>
+    page.evaluate(() => {
+      const video = [...document.querySelectorAll('video')].find((one) => one.videoWidth > 0);
+      const canvas = Object.assign(document.createElement('canvas'), { width: 320, height: 180 });
+      const pen = canvas.getContext('2d')!;
+      if (!video) return 0;
+      pen.drawImage(video, 0, 0, 320, 180);
+      const { data } = pen.getImageData(0, 0, 320, 180);
+      let sum = 0;
+      for (let i = 4; i < data.length; i += 4) sum += Math.abs(data[i]! - data[i - 4]!);
+      return sum;
+    });
+  await expect.poll(sharpness).toBeGreaterThan(0);
+  const before = await sharpness();
+  await page.getByRole('button', { name: 'Audio and video settings' }).click();
+  await page.getByRole('button', { name: 'Video', exact: true }).click();
+  await page.getByRole('button', { name: 'Strong blur' }).click();
+  await expect.poll(sharpness, { timeout: 15_000 }).toBeLessThan(before * 0.8);
 });

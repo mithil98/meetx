@@ -10,7 +10,7 @@ import { Button, IconButton } from '../ui/Button';
 import { MenuItem, Popover } from '../ui/Popover';
 import { ShareLink } from '../ui/ShareLink';
 import { TalkingBars } from '../ui/TalkingBars';
-import { run } from '../ui/toasts';
+import { run, showToast } from '../ui/toasts';
 import { Panel } from './Panel';
 
 type PeoplePanelProps = {
@@ -58,7 +58,10 @@ export function PeoplePanel({ code, info, host, waiting, onAnswer, pinned, onPin
               {waiting.map((person) => (
                 <li key={person.id} className="flex items-center gap-3 py-2">
                   <Avatar name={person.name} />
-                  <span className="min-w-0 flex-1 truncate">{person.name}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{person.name}</span>
+                    {!person.signedIn && <span className="block text-sm text-muted">Guest, no account</span>}
+                  </span>
                   <Button small look="text" className="px-3" aria-label={`Deny ${person.name}`} onClick={() => onAnswer([person.id], false)}>
                     Deny
                   </Button>
@@ -115,6 +118,13 @@ function PersonRow({ participant, info, host, pinned, onPin }: PersonRowProps) {
   const canManage = info.isHost && !isLocal;
   const id = `${identity}:${Track.Source.Camera}`;
 
+  async function remove() {
+    const wasOpen = info.settings.access === 'open';
+    await host.remove(identity);
+    // Otherwise the removed person could walk straight back in.
+    if (wasOpen) showToast('From now on, new people have to ask to join. You can change this in Host controls.', { seconds: 8 });
+  }
+
   return (
     <li className="flex items-center gap-3 py-1.5">
       <Avatar name={person.name} />
@@ -170,7 +180,7 @@ function PersonRow({ participant, info, host, pinned, onPin }: PersonRowProps) {
             <MenuItem icon={<Star size={20} />} onClick={() => run(host.setHost(identity, !isHost))}>
               {isHost ? 'Remove as host' : 'Make a host'}
             </MenuItem>
-            <MenuItem icon={<UserMinus size={20} />} className="text-danger-text" onClick={() => run(host.remove(identity))}>
+            <MenuItem icon={<UserMinus size={20} />} className="text-danger-text" onClick={() => run(remove())}>
               Remove from the call
             </MenuItem>
           </>

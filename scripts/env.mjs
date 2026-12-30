@@ -14,6 +14,8 @@ if (!existsSync(envFile)) {
     example
       .replace('LIVEKIT_API_KEY=', `LIVEKIT_API_KEY=meetx${randomBytes(6).toString('hex')}`)
       .replace('LIVEKIT_API_SECRET=', `LIVEKIT_API_SECRET=${randomBytes(32).toString('hex')}`),
+    // Two commands at the same moment: the second one fails here instead of replacing the keys of the first.
+    { flag: 'wx' },
   );
   console.log('Created .env with new random keys.');
 }

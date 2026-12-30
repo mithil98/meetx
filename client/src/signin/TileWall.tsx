@@ -2,8 +2,8 @@ import { spring, stagger } from 'motion';
 import { animate } from 'motion/mini';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { calm, play } from '../ui/animatedIcon';
+import { initials } from '../ui/Avatar';
 import { cx } from '../ui/cx';
-import { Plus } from '../ui/icons';
 import { TalkingBars } from '../ui/TalkingBars';
 
 const TILES = [
@@ -17,17 +17,20 @@ const TILES = [
 const SPEAK_FROM = 1100;
 const SPEAK_FOR = 520;
 
-/** The entrance leaves "scale" set on every seat, so pointing at a seat uses "transform" to grow it. */
-const SEAT =
-  'flex aspect-[4/3] items-center justify-center rounded-tile transition duration-200 hover:transform-[scale(1.03)] active:transform-[scale(0.97)] lg:aspect-auto';
+const SEAT = 'relative flex aspect-square items-center justify-center overflow-hidden rounded-field sm:rounded-tile lg:aspect-auto';
+const LETTER = 'text-[clamp(1.5rem,7vw,3.75rem)] leading-none font-bold text-white select-none lg:text-[clamp(3rem,8vw,7.5rem)]';
 
-/** The name as a wall of people in a call. The last seat is yours, and it starts a meeting. */
-export function TileWall({ onStart, busy }: { onStart: () => void; busy: boolean }) {
+/**
+ * The name as a wall of people in a call. The last seat belongs to the person who signs in: it fills while they type.
+ * One row on phones and tablets, so the form stays in view.
+ */
+export function TileWall({ you }: { you: string }) {
   const wall = useRef<HTMLDivElement>(null);
-  const plus = useRef<HTMLSpanElement>(null);
-  // Whose turn it is to speak: nobody yet (-1), each letter once, then the empty seat.
+  const seat = useRef<HTMLDivElement>(null);
+  // Whose turn it is to speak: nobody yet (-1), then each letter once.
   const [turn, setTurn] = useState(-1);
   const [pointedAt, setPointedAt] = useState<number>();
+  const taken = you !== '';
 
   // Everybody joins one after another. A layout effect runs before the first picture, so nothing flashes.
   useLayoutEffect(() => {
@@ -41,14 +44,17 @@ export function TileWall({ onStart, busy }: { onStart: () => void; busy: boolean
   }, []);
 
   useEffect(() => {
-    if (turn === TILES.length) play(plus.current!, 'grow');
     if (calm.matches || turn === TILES.length) return;
     const timer = setTimeout(() => setTurn(turn + 1), turn < 0 ? SPEAK_FROM : SPEAK_FOR);
     return () => clearTimeout(timer);
   }, [turn]);
 
+  useEffect(() => {
+    if (taken) play(seat.current!, 'pop');
+  }, [taken]);
+
   return (
-    <div ref={wall} className="grid h-full grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-2">
+    <div ref={wall} aria-hidden="true" className="grid h-full grid-cols-6 gap-1.5 sm:gap-3 lg:grid-cols-2">
       {TILES.map(([letter, colour], index) => (
         <LetterTile
           key={index}
@@ -58,17 +64,23 @@ export function TileWall({ onStart, busy }: { onStart: () => void; busy: boolean
           onPoint={(on) => setPointedAt(on ? index : undefined)}
         />
       ))}
-      <button
-        type="button"
-        onClick={onStart}
-        disabled={busy}
-        aria-label="New meeting"
-        className={cx(SEAT, 'border-2 border-dashed border-field text-muted hover:border-solid hover:border-accent hover:bg-accent hover:text-on-accent')}
-      >
-        <span ref={plus}>
-          <Plus className="size-[clamp(2rem,6vw,5rem)]" />
-        </span>
-      </button>
+      <div>
+        <div
+          ref={seat}
+          className={cx(SEAT, 'h-full transition-colors duration-300', taken ? 'bg-person-7' : 'border-2 border-dashed border-field')}
+        >
+          {taken ? (
+            <>
+              <span className={LETTER}>{initials(you)}</span>
+              <span className="absolute bottom-3 left-3 max-w-[calc(100%-24px)] truncate rounded-full bg-scrim px-3 py-1 text-sm text-white max-lg:hidden">
+                {you}
+              </span>
+            </>
+          ) : (
+            <span className="text-sm font-medium text-muted sm:text-lg lg:text-2xl">You</span>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
@@ -84,20 +96,19 @@ function LetterTile({ letter, colour, speaks, onPoint }: LetterTileProps) {
   }, [speaks]);
 
   return (
-    <div
-      aria-hidden="true"
-      onPointerEnter={() => onPoint(true)}
-      onPointerLeave={() => onPoint(false)}
-      className={cx(SEAT, 'relative text-[clamp(2.5rem,9vw,7.5rem)] font-bold text-white select-none', colour)}
-    >
-      <span ref={text}>{letter}</span>
+    <div onPointerEnter={() => onPoint(true)} onPointerLeave={() => onPoint(false)} className={cx(SEAT, colour)}>
+      <span ref={text} className={LETTER}>
+        {letter}
+      </span>
       <span
         className={cx(
-          'absolute inset-1.5 flex items-end rounded-[10px] p-2 inset-ring-3 inset-ring-white transition-opacity duration-200 sm:p-3',
+          'absolute inset-1 flex items-end rounded-[9px] p-2 inset-ring-2 inset-ring-white transition-opacity duration-200 sm:inset-1.5 sm:rounded-[10px] sm:p-3 sm:inset-ring-3',
           !speaks && 'opacity-0',
         )}
       >
-        <TalkingBars active={speaks} />
+        <span className="max-sm:hidden">
+          <TalkingBars active={speaks} />
+        </span>
       </span>
     </div>
   );

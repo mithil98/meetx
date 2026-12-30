@@ -1,12 +1,12 @@
 import { type ReactNode, useState } from 'react';
 import { BACKGROUNDS, getCustomImage, setCustomImage } from '../media/background';
 import { useDevices } from '../media/devices';
-import { setPrefs, usePrefs } from '../storage';
+import { type Look, setPrefs, usePrefs } from '../storage';
 import { cx } from '../ui/cx';
 import { Dialog } from '../ui/Dialog';
 import { SelectField, Switch } from '../ui/Fields';
 
-const TABS = ['Audio', 'Video', 'Captions'] as const;
+const TABS = ['Audio', 'Video', 'Captions', 'Look'] as const;
 export type SettingsTab = (typeof TABS)[number];
 
 const LANGUAGES = [
@@ -48,6 +48,7 @@ export function SettingsDialog({ onClose, start = 'Audio' }: { onClose: () => vo
         {tab === 'Audio' && <AudioSettings />}
         {tab === 'Video' && <VideoSettings />}
         {tab === 'Captions' && <CaptionSettings />}
+        {tab === 'Look' && <LookSettings />}
       </div>
     </Dialog>
   );
@@ -174,5 +175,30 @@ function CaptionSettings() {
         onChange={(speechAllowed) => setPrefs({ speechAllowed })}
       />
     </>
+  );
+}
+
+const LOOKS: [Look, string, string][] = [
+  ['auto', 'Same as my device', 'Changes when your phone or computer changes.'],
+  ['light', 'Light', ''],
+  ['dark', 'Dark', ''],
+];
+
+function LookSettings() {
+  const { look } = usePrefs();
+  return (
+    <fieldset>
+      <legend className="mb-2 text-sm font-medium">Colours</legend>
+      {LOOKS.map(([value, label, detail]) => (
+        <label key={value} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-field px-3 py-2 hover:bg-control">
+          <input type="radio" name="look" checked={look === value} onChange={() => setPrefs({ look: value })} className="size-5 shrink-0 accent-accent" />
+          <span>
+            <span className="block">{label}</span>
+            {detail && <span className="block text-sm text-muted">{detail}</span>}
+          </span>
+        </label>
+      ))}
+      <p className="mt-3 px-3 text-sm text-muted">Calls are always dark, so faces stand out.</p>
+    </fieldset>
   );
 }

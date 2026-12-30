@@ -2,8 +2,9 @@
 import { useParticipants, useRoomContext } from '@livekit/components-react';
 import { Track } from 'livekit-client';
 import { useEffect, useRef, useState } from 'react';
+import type { SetStatus } from '../api';
 import { setPrefs, usePrefs } from '../storage';
-import { hideToast, showToast } from '../ui/toasts';
+import { hideToast, run, showToast } from '../ui/toasts';
 import { sendMessage, useRoomMessages } from './messages';
 
 type Result = { isFinal: boolean; 0: { transcript: string } };
@@ -28,7 +29,7 @@ const getRecognizer = () =>
   ((window as unknown as Record<string, unknown>).SpeechRecognition ??
     (window as unknown as Record<string, unknown>).webkitSpeechRecognition) as RecognizerClass | undefined;
 
-export function useCaptions(micOn: boolean) {
+export function useCaptions(micOn: boolean, setStatus: SetStatus) {
   const room = useRoomContext();
   const me = room.localParticipant;
   const people = useParticipants({ room });
@@ -41,7 +42,7 @@ export function useCaptions(micOn: boolean) {
     const next = !on;
     setOn(next);
     setLines([]);
-    void me.setAttributes({ captions: next ? '1' : '' });
+    run(setStatus({ captions: next }));
   }
 
   function add(id: string, name: string, text: string, done: boolean) {

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { inCall, joinMeeting, newPerson, startMeeting } from './people';
+import { inCall, joinMeeting, newPerson, signUp, startMeeting } from './people';
 
 test('the microphone turns off when the window loses focus while Space is held', async ({ browser }) => {
   const host = await startMeeting(browser, 'Priya Nair', { micOn: false, open: false });
@@ -85,8 +85,9 @@ test('a button pressed right after joining does not start a second microphone', 
     Object.assign(window, { asked });
   });
   const asked = () => host.evaluate(() => (window as unknown as { asked: unknown[] }).asked.length);
+  await signUp(host, 'Priya Nair');
   await host.goto('/');
-  await host.getByRole('button', { name: 'New meeting' }).last().click();
+  await host.getByRole('button', { name: 'New meeting' }).click();
   await expect(host.getByLabel('Your camera', { exact: true })).toBeVisible({ timeout: 15_000 });
   await expect.poll(asked).toBe(3); // One question for both, then the camera and the microphone.
   await host.waitForTimeout(500);

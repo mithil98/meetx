@@ -1,5 +1,6 @@
 import { X } from './icons';
 import { useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import { Button, IconButton } from './Button';
 import { cx } from './cx';
 
@@ -7,6 +8,8 @@ type Action = { label: string; run: () => void };
 type Toast = { id: string; text: string; actions: Action[] };
 
 let toasts: Toast[] = [];
+/** The window that is open. The page behind it is dark, and nobody can use or hear messages there. */
+let place: Element | null = null;
 const listeners = new Set<() => void>();
 const timers = new Map<string, number>();
 
@@ -32,6 +35,11 @@ export function showToast(text: string, { id = crypto.randomUUID(), actions = []
 /** Runs a host action and shows a message if the server refuses it. */
 export const run = (action: Promise<unknown>) => void action.catch((error: Error) => showToast(error.message));
 
+export function showToastsIn(dialog: Element | null) {
+  place = dialog;
+  update(toasts.slice());
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => void listeners.delete(listener);
@@ -39,7 +47,7 @@ function subscribe(listener: () => void) {
 
 export function Toasts() {
   const list = useSyncExternalStore(subscribe, () => toasts);
-  return (
+  return createPortal(
     <div
       role="status"
       className="pointer-events-none fixed inset-x-3 bottom-24 z-30 flex flex-col items-start gap-2 scheme-dark sm:right-auto sm:left-5 sm:max-w-sm short:bottom-16 [:root:has(#captions)_&]:bottom-48 [:root:has(#captions)_&]:short:bottom-32"
@@ -71,6 +79,7 @@ export function Toasts() {
           </IconButton>
         </div>
       ))}
-    </div>
+    </div>,
+    place ?? document.body,
   );
 }

@@ -1,6 +1,7 @@
 import { useRoomContext } from '@livekit/components-react';
 import { type LocalAudioTrack, RoomEvent, Track, TrackEvent } from 'livekit-client';
 import { useEffect, useRef, useState } from 'react';
+import type { SetStatus } from '../api';
 import { saveFile } from '../ui/saveFile';
 import { showToast } from '../ui/toasts';
 
@@ -10,7 +11,7 @@ const TYPES = ['video/mp4;codecs=avc1.64002A,mp4a.40.2', 'video/webm;codecs=vp9,
  * Records this browser tab, with everybody's sound and my microphone, and saves a video file on this computer.
  * ponytail: kept in browser memory until saved. For very long meetings, use LiveKit Egress on the server.
  */
-export function useRecording() {
+export function useRecording(setStatus: SetStatus) {
   const room = useRoomContext();
   const [recording, setRecording] = useState(false);
   const stop = useRef<() => void>(undefined);
@@ -75,7 +76,7 @@ export function useRecording() {
       for (const track of screen.getTracks()) track.stop();
       void audio.close();
       setRecording(false);
-      void room.localParticipant.setAttributes({ recording: '' }).catch(() => {});
+      void setStatus({ recording: false }).catch(() => {});
       const ending = recorder.mimeType.includes('mp4') ? 'mp4' : 'webm';
       const day = new Date().toISOString().slice(0, 10);
       saveFile(new Blob(parts, { type: recorder.mimeType }), `meetx-${room.name}-${day}.${ending}`);
@@ -85,7 +86,7 @@ export function useRecording() {
     screen.getVideoTracks()[0]?.addEventListener('ended', () => stop.current?.());
     recorder.start(1000);
     setRecording(true);
-    void room.localParticipant.setAttributes({ recording: '1' }).catch(() => {});
+    void setStatus({ recording: true }).catch(() => {});
   }
 
   return { recording, start, stop: () => stop.current?.() };

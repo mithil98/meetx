@@ -1,6 +1,7 @@
 import type { LocalTrack } from 'livekit-client';
 import { useEffect, useState } from 'react';
 import type { Joined, MeetingSummary } from '../../shared/types';
+import { isSignedIn, useMe } from './account';
 import * as api from './api';
 import { CallScreen } from './call/CallScreen';
 import { Lobby } from './lobby/Lobby';
@@ -8,6 +9,7 @@ import { go } from './route';
 import { saveMeeting, setSession } from './storage';
 import { Button } from './ui/Button';
 import { Logo } from './ui/Logo';
+import { useHeadingFocus } from './ui/focus';
 
 export type LeaveReason = 'left' | 'removed' | 'ended' | 'other-tab' | 'lost';
 
@@ -32,6 +34,15 @@ export function Meeting({ code }: { code: string }) {
   }
   useEffect(() => void openLobby(), []);
 
+  // Another account may be the host of this meeting, or not any more. A running call does not change.
+  const email = useMe()?.email;
+  useEffect(() => {
+    if (phase.name !== 'lobby') return;
+    const show = (meeting: MeetingSummary) =>
+      setPhase((now) => (now.name === 'lobby' ? { name: 'lobby', meeting } : now));
+    api.getMeeting(code).then(show, () => {});
+  }, [email]);
+
   switch (phase.name) {
     case 'loading':
       return <p role="status" className="p-10 text-muted">Opening the meeting…</p>;
@@ -43,7 +54,8 @@ export function Meeting({ code }: { code: string }) {
           meeting={phase.meeting}
           onJoined={(joined, tracks) => {
             setSession(code, joined.session);
-            saveMeeting({ code, title: phase.meeting.title });
+            // For people with an account, the server keeps the list.
+            if (!isSignedIn()) saveMeeting({ code, title: phase.meeting.title });
             setPhase({ name: 'call', joined, tracks });
           }}
         />
@@ -73,6 +85,7 @@ const AFTER: Record<LeaveReason, { title: string; text: string; again: string }>
 type MessageProps = { title: string; text: string; again: string; onAgain: () => void };
 
 function Message({ title, text, again, onAgain }: MessageProps) {
+  useHeadingFocus();
   return (
     <div className="flex min-h-dvh flex-col px-5 py-5 md:px-10">
       <title>{`${title} | MeetX`}</title>

@@ -31,6 +31,7 @@ export function useMeetingInfo() {
     chat: isHost || info.settings.allowChat,
     react: isHost || info.settings.allowReactions,
   };
-  return { ...info, isHost, can };
+  /** Our server fills in the information before anybody joins. It is missing only while we connect. */
+  return { ...info, isHost, can, known: Boolean(metadata) };
 }
 export type MeetingInfo = ReturnType<typeof useMeetingInfo>;

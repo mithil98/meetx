@@ -1,7 +1,7 @@
 # MeetX
 
-MeetX is a group video meeting app for the browser, like Google Meet. Start a meeting, share the link, and talk.
-Nobody needs an account.
+MeetX is a group video meeting app for the browser, like Google Meet. Sign in, start or plan a meeting, share the link,
+and talk. Guests open the link and join without an account.
 
 It also reads sign language: MeetX recognises 262 words of Indian Sign Language from your camera and shows them as captions.
 
@@ -10,6 +10,21 @@ It also reads sign language: MeetX recognises 262 words of Indian Sign Language 
 [Tests](#tests) · [Problems and solutions](#problems-and-solutions) · [Limits](#limits) · [Credits](#credits)
 
 ## Features
+
+### Accounts
+
+- Sign in with an email address and a password, or with Google
+- Change your name or password, connect or disconnect Google, or delete your account
+- You stay the host of your meetings on every device where you sign in
+- Guests need no account
+
+### Your meetings
+
+- Start a meeting now, create a link for later, or schedule a date and time
+- One list with calls that are running, coming days and recent meetings
+- Invitation text to copy, a link for Google Calendar, and a file for other calendars
+- Change or delete a meeting at any time
+- Light and dark colours
 
 ### Before the call
 
@@ -47,17 +62,17 @@ It also reads sign language: MeetX recognises 262 words of Indian Sign Language 
 | Part | Built with |
 | --- | --- |
 | Web app | React, TypeScript, Vite, Tailwind CSS, Motion |
-| Server | Rust, Axum, Tokio, SQLite |
+| Server | Node.js, TypeScript, Express, SQLite |
 | Video and sound | [LiveKit](https://github.com/livekit/livekit) (WebRTC) |
 | Sign language | MediaPipe, ONNX Runtime |
-| Tests | Vitest, Cargo, Playwright |
+| Tests | Vitest, Playwright |
 | Running it | Docker Compose |
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    B[Browser] -->|join, host actions| S[MeetX server]
+    B[Browser] -->|sign in, join, host actions| S[MeetX server]
     S --> D[(SQLite)]
     S -->|creates rooms, mutes, removes| L[LiveKit video server]
     B <-->|video, sound, chat| L
@@ -69,9 +84,9 @@ flowchart LR
 
 | Folder | Content |
 | --- | --- |
-| `client/src` | Web app: `home`, `lobby`, `call`, `panels`, `sign`, `media`, `settings` and `ui` |
-| `server/src` | Rust server: addresses, waiting room, database and LiveKit control |
-| `shared` | Types of the server's answers |
+| `client/src` | Web app: `signin`, `home`, `lobby`, `call`, `panels`, `sign`, `media`, `settings` and `ui` |
+| `server/src` | Node.js server: accounts, meetings, waiting room, database and LiveKit control |
+| `shared` | Types that the server and the web app share |
 | `scripts` | Helper scripts for setup and downloads |
 | `e2e` | Tests with real calls |
 
@@ -82,7 +97,7 @@ Choose one way. Both use the same ports, so only one can run at a time.
 | | Docker | Development |
 | --- | --- | --- |
 | Best for | Using MeetX | Changing the code |
-| You need | Git, Docker, Node.js | Git, Node.js, Rust |
+| You need | Git, Docker, Node.js | Git, Node.js |
 | Address | http://localhost:3001 | http://localhost:5173 |
 
 ### Option 1: Docker (recommended)
@@ -114,8 +129,7 @@ To stop MeetX and keep your meetings, run `npm run docker:stop`. To update it, r
 
 This way is tested on Windows.
 
-1. Install [Git](https://git-scm.com/downloads), [Node.js](https://nodejs.org) 24 or newer and
-   [Rust](https://rustup.rs). On Windows, also accept the Visual Studio C++ build tools that the Rust installer offers.
+1. Install [Git](https://git-scm.com/downloads) and [Node.js](https://nodejs.org) 24 or newer.
 2. Download the project and install its packages:
 
    ```
@@ -130,18 +144,22 @@ This way is tested on Windows.
    npm run dev
    ```
 
-   The first start compiles the Rust server and downloads LiveKit and the MediaPipe models. It checks each download.
+   The first start downloads LiveKit and the MediaPipe models. It checks each download.
 
 4. Open **http://localhost:5173** in Chrome or Edge.
 
-Changes in `client` appear at once. After a change in `server`, press Ctrl+C and run `npm run dev` again.
+Changes in `client` appear at once. After a change in `server`, the server restarts by itself.
 
 ## Using MeetX
 
-1. Click **New meeting**, allow the camera and microphone, enter your name, and click **Join now**.
-2. Open **People** and copy the join link.
-3. To try a call alone, open the link in a private window. It counts as a second person.
-4. Click **Ask to join** there, then **Admit** in the first window.
+1. Click **Create an account**, or sign in.
+2. Click **New meeting**, allow the camera and microphone, and click **Join now**.
+3. Open **People** and copy the join link.
+4. To try a call alone, open the link in a private window. It counts as a second person.
+5. Enter a name there and click **Ask to join**, then **Admit** in the first window.
+
+**Planning:** click **Schedule** on the home page, choose a date and time, and send the invitation. The meeting then waits
+in **Your meetings**. The **⋯** button next to a meeting has its link, invitation, and options to edit or delete it.
 
 **Sign language:** click the hand icon, or **⋮** and **Sign Language Translation** on small screens. Turn on
 **Recognise my signs**. Keep your shoulders and hands in the picture. Turn on **Share my captions** when others should
@@ -173,7 +191,7 @@ read them. The panel lists all known words.
 
 ## Tests
 
-Tests need `npm install` and Rust. The call tests also need Chrome.
+Tests need `npm install`. The call tests also need Chrome.
 
 ```
 npm test
@@ -194,13 +212,16 @@ are skipped when that is not possible.
 | A port is already in use | Stop the other version of MeetX: `npm run docker:stop`, or Ctrl+C in the development window |
 | The camera or microphone is blocked | Allow it from the icon in the address bar, and close other apps that use it |
 | The page does not open on another device | This is a [limit](#limits). MeetX runs on one computer for now |
+| Starting a meeting asks you to sign in | Only hosts need an account. Create one, or open a link that somebody sent you |
 | Signs are missed | Use good light, show shoulders and both hands, and close other heavy programs |
 
 ## Limits
 
 - **One computer:** calls between devices need a server with a domain and HTTPS.
 - **Meeting size:** the limit is 50 people, but the largest call tested had five.
-- **Not included:** accounts, calendar, breakout rooms and polls.
+- **Forgotten passwords** cannot be reset by email yet, because MeetX sends no email.
+- **Google sign-in** works after the owner of the server registers MeetX with Google. Email and password always work.
+- **Not included:** automatic calendar sync, reminders, breakout rooms and polls.
 - **Speech captions** need Chrome or Edge. Chrome sends the sound to Google, so MeetX asks first.
 - **Sign language captions** know single words, not grammar, and only Indian Sign Language. They miss many signs and are
   sometimes wrong, so do not rely on them for anything important. See the

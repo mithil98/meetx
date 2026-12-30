@@ -10,7 +10,6 @@ data
 # Made again inside the image, for Linux.
 **/node_modules
 client/dist
-server/target
 client/public/vision
 
 # Not needed to run the app.
@@ -20,4 +19,5 @@ e2e
 test-results
 playwright-report
 **/*.test.ts
+server/src/testing.ts
 **/*.md

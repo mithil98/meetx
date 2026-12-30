@@ -18,6 +18,11 @@ services:
       # Two addresses for the same video server: browsers are outside Docker, the app is inside.
       LIVEKIT_URL: ${LIVEKIT_URL:?run "npm run docker", it creates .env}
       LIVEKIT_INTERNAL_URL: ws://video:7880
+      # Optional, for "Continue with Google".
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      # For the internet, see .env.example.
+      TRUST_PROXY: ${TRUST_PROXY:-0}
     volumes:
       # Meetings survive when the container is rebuilt.
       - data:/data

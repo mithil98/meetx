@@ -8,5 +8,6 @@ export default defineConfig({
   // Only a worker uses these. Without this line, the first use in development reloads the page and drops the call.
   optimizeDeps: { include: ['@mediapipe/tasks-vision', 'onnxruntime-web/wasm'] },
   build: { cssTarget: ['chrome123', 'edge123', 'firefox120', 'safari17.5'] },
-  server: { port: 5173, strictPort: true, proxy: { '/api': 'http://localhost:3001' } },
+  // Written as an object, the proxy keeps the browser's own address. The server needs it for Google sign-in.
+  server: { port: 5173, strictPort: true, proxy: { '/api': { target: 'http://localhost:3001' } } },
 });

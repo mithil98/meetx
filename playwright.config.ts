@@ -18,7 +18,7 @@ export default defineConfig({
     ...(docker ? [{ name: 'restart', testMatch: 'docker.spec.ts', dependencies: ['calls', 'signs'] }] : []),
   ],
   use: {
-    baseURL: docker ? 'http://localhost:3001' : (process.env.MEETX_URL ?? 'http://localhost:5173'),
+    baseURL: process.env.MEETX_URL ?? (docker ? 'http://localhost:3001' : 'http://localhost:5173'),
     channel: 'chrome',
     permissions: ['camera', 'microphone', 'clipboard-read', 'clipboard-write'],
     screenshot: 'only-on-failure',
@@ -32,6 +32,6 @@ export default defineConfig({
       ],
     },
   },
-  // The containers already run in Docker mode, so there is nothing to start. The first start compiles the server, which takes a while.
-  webServer: docker ? undefined : { command: 'npm run dev', url: 'http://localhost:5173', reuseExistingServer: true, timeout: 240_000 },
+  // The containers already run in Docker mode, and MEETX_URL is a copy that runs too, so there is nothing to start.
+  webServer: docker || process.env.MEETX_URL ? undefined : { command: 'npm run dev', url: 'http://localhost:5173', reuseExistingServer: true, timeout: 60_000 },
 });

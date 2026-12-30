@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { cx } from './cx';
 
 const COLOURS = [
@@ -24,7 +25,22 @@ export function initials(name: string): string {
   return letters.join('').toUpperCase() || '?';
 }
 
-export function Avatar({ name, className }: { name: string; className?: string }) {
+type AvatarProps = { name: string; className?: string; /** From the person's Google account. */ picture?: string | null };
+
+export function Avatar({ name, className, picture }: AvatarProps) {
+  // Google's pictures can disappear. Then the initials come back.
+  const [broken, setBroken] = useState<string>();
+  if (picture && broken !== picture) {
+    return (
+      <img
+        src={picture}
+        alt=""
+        referrerPolicy="no-referrer"
+        onError={() => setBroken(picture)}
+        className={cx('shrink-0 rounded-full object-cover', className ?? 'size-9')}
+      />
+    );
+  }
   return (
     <span
       aria-hidden="true"

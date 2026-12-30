@@ -24,8 +24,9 @@ async function download(file, address, hash) {
 
 mkdirSync(signs, { recursive: true });
 
+// The programs are copied every time, so they always fit the installed version. That takes a moment. Only models are downloaded.
 const blur = join(target, 'selfie_segmenter.tflite');
-if (!existsSync(blur)) cpSync(wasmOf(createRequire(here.resolve('@livekit/track-processors'))), target, { recursive: true });
+cpSync(wasmOf(createRequire(here.resolve('@livekit/track-processors'))), target, { recursive: true });
 await download(
   blur,
   'image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite',
@@ -33,15 +34,13 @@ await download(
 );
 
 const holistic = join(signs, 'holistic_landmarker.task');
-if (!existsSync(holistic)) {
-  const wasm = join(wasmOf(here), 'vision_wasm_internal');
-  cpSync(`${wasm}.wasm`, join(signs, 'vision_wasm_internal.wasm'));
-  // Sign language runs in a worker, and a worker can only load this file as a module.
-  // Modules are stricter than scripts, so the function that prints its messages must exist before.
-  const program = readFileSync(`${wasm}.js`, 'utf8');
-  const module = `const custom_dbg = (...text) => console.debug(...text);\n${program}\nexport default ModuleFactory;\n`;
-  writeFileSync(join(signs, 'vision_wasm_internal.mjs'), module);
-}
+const wasm = join(wasmOf(here), 'vision_wasm_internal');
+cpSync(`${wasm}.wasm`, join(signs, 'vision_wasm_internal.wasm'));
+// Sign language runs in a worker, and a worker can only load this file as a module.
+// Modules are stricter than scripts, so the function that prints its messages must exist before.
+const program = readFileSync(`${wasm}.js`, 'utf8');
+const module = `const custom_dbg = (...text) => console.debug(...text);\n${program}\nexport default ModuleFactory;\n`;
+writeFileSync(join(signs, 'vision_wasm_internal.mjs'), module);
 await download(
   holistic,
   'holistic_landmarker/holistic_landmarker/float16/1/holistic_landmarker.task',

@@ -3,12 +3,13 @@ import { type Participant, RoomEvent, Track, type TrackPublication } from 'livek
 import { type RefObject, useEffect, useRef } from 'react';
 import { chime } from '../media/chime';
 import { showToast } from '../ui/toasts';
+import type { MeetingInfo } from './useMeetingInfo';
 
 /** Above this many people, joining and leaving makes no sound. */
 const QUIET_ABOVE = 10;
 
 /** Short messages about what other people do. */
-export function useRoomNews(isHost: boolean, micPressedAt: RefObject<number>) {
+export function useRoomNews({ isHost, known }: MeetingInfo, micPressedAt: RefObject<number>) {
   const room = useRoomContext();
 
   useEffect(() => {
@@ -49,12 +50,11 @@ export function useRoomNews(isHost: boolean, micPressedAt: RefObject<number>) {
   }, [room, micPressedAt]);
 
   // Say when I become a host during the call, but not when I join as one.
-  const joinedAt = useRef(Date.now());
-  const wasHost = useRef(isHost);
+  const wasHost = useRef<boolean>(undefined);
   useEffect(() => {
-    const settled = Date.now() - joinedAt.current > 4000;
-    if (settled && isHost && !wasHost.current) showToast('You are now a host.');
-    if (settled && !isHost && wasHost.current) showToast('You are no longer a host.');
+    if (!known) return;
+    if (wasHost.current === false && isHost) showToast('You are now a host.');
+    if (wasHost.current && !isHost) showToast('You are no longer a host.');
     wasHost.current = isHost;
-  }, [isHost]);
+  }, [isHost, known]);
 }

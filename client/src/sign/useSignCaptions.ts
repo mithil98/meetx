@@ -1,6 +1,7 @@
 // Sign language captions that people share in the call. Only the numbers of the signs travel, never a picture.
 import { useParticipants, useRoomContext } from '@livekit/components-react';
 import { useEffect, useState } from 'react';
+import type { SetStatus } from '../api';
 import { maySign, sendMessage, useRoomMessages } from '../call/messages';
 import type { MeetingInfo } from '../call/useMeetingInfo';
 import { showToast } from '../ui/toasts';
@@ -14,7 +15,7 @@ const KEEP_LINES = 100;
 const HIDE_AFTER = 10_000;
 const RETRY_AFTER = 1000;
 
-export function useSignCaptions(info: MeetingInfo, recognition: Recognition) {
+export function useSignCaptions(info: MeetingInfo, recognition: Recognition, setStatus: SetStatus) {
   const room = useRoomContext();
   const me = room.localParticipant;
   const people = useParticipants({ room });
@@ -43,7 +44,7 @@ export function useSignCaptions(info: MeetingInfo, recognition: Recognition) {
   function share(next: boolean) {
     if (next) clear(); // Words from before stay private.
     setSharing(next);
-    void me.setAttributes({ signs: next ? '1' : '' }).catch(() => {});
+    void setStatus({ signs: next }).catch(() => {});
   }
 
   /** Also removes the current sentence for everybody. */

@@ -1,7 +1,7 @@
 import { RoomAudioRenderer, useConnectionState, useParticipants, useRoomContext } from '@livekit/components-react';
 import { ConnectionState } from 'livekit-client';
 import { useEffect, useMemo, useState } from 'react';
-import { hostApi } from '../api';
+import { hostApi, statusApi } from '../api';
 import { ChatPanel } from '../panels/ChatPanel';
 import { DetailsPanel } from '../panels/DetailsPanel';
 import { HostPanel } from '../panels/HostPanel';
@@ -10,7 +10,6 @@ import { SettingsDialog } from '../settings/SettingsDialog';
 import { SignPanel } from '../sign/SignPanel';
 import { useRecognition } from '../sign/useRecognition';
 import { useSignCaptions } from '../sign/useSignCaptions';
-import { saveMeeting } from '../storage';
 import { run } from '../ui/toasts';
 import { CaptionsView } from './CaptionsView';
 import { ControlBar } from './ControlBar';
@@ -37,6 +36,7 @@ export function InCall({ code, session }: { code: string; session: string }) {
   const connection = useConnectionState(room);
   const info = useMeetingInfo();
   const host = useMemo(() => hostApi(code, session), [code, session]);
+  const setStatus = useMemo(() => statusApi(code, session), [code, session]);
 
   const [panel, setPanel] = useState<PanelName>();
   const [dialog, setDialog] = useState<'settings' | 'shortcuts'>();
@@ -45,19 +45,19 @@ export function InCall({ code, session }: { code: string; session: string }) {
   const togglePanel = (name: PanelName) => setPanel((open) => (open === name ? undefined : name));
 
   const media = useMyMedia(info);
-  const captions = useCaptions(media.micOn);
+  const captions = useCaptions(media.micOn, setStatus);
   const recognition = useRecognition();
-  const signs = useSignCaptions(info, recognition);
-  const recording = useRecording();
+  const signs = useSignCaptions(info, recognition, setStatus);
+  const recording = useRecording(setStatus);
   const reactions = useReactions(info);
   const chat = useChat(info, panel === 'chat', () => setPanel('chat'));
   const { waiting, answer } = useWaiting(info.isHost, host, () => setPanel('people'));
   const pip = usePictureInPicture();
   const handUp = usePerson(room.localParticipant).hand > 0;
-  useRoomNews(info.isHost, media.micPressedAt);
+  useRoomNews(info, media.micPressedAt);
   useWakeLock();
 
-  const toggleHand = () => void room.localParticipant.setAttributes({ hand: handUp ? '' : String(Date.now()) });
+  const toggleHand = () => run(setStatus({ hand: !handUp }));
 
   useShortcuts({
     micOn: media.micOn,
@@ -68,9 +68,6 @@ export function InCall({ code, session }: { code: string; session: string }) {
     togglePeople: () => togglePanel('people'),
     toggleCaptions: captions.toggle,
   });
-
-  // The Home page shows the title in "Your meetings".
-  useEffect(() => void saveMeeting({ code, title: info.title }), [code, info.title]);
 
   const closePanel = () => setPanel(undefined);
   const recorder = people.find((person) => person.attributes.recording);

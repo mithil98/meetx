@@ -45,6 +45,13 @@ test('a removed person cannot come back with the old pass', async ({ browser }) 
   await expect(guest.getByRole('heading', { name: 'You were removed' })).toBeVisible();
   expect(oldPass).toContain('"token"');
 
+  // This meeting was open. Now even somebody "new" has to ask.
+  await expect(host.getByText('From now on, new people have to ask to join.')).toBeVisible();
+  const again = await newPerson(browser, 'Dev again');
+  await again.goto(host.url());
+  await again.getByRole('button', { name: 'Ask to join' }).click();
+  await expect(host.getByText('Dev again wants to join')).toBeVisible();
+
   // Pretend the server gave the old pass again. The video server must refuse it.
   await guest.route('**/join', (route) => route.fulfill({ contentType: 'application/json', body: oldPass }));
   await guest.goto(host.url());

@@ -22,7 +22,8 @@ export function usePictureInPicture() {
       for (const style of document.querySelectorAll('style, link[rel="stylesheet"]')) {
         opened.document.head.append(style.cloneNode(true));
       }
-      opened.addEventListener('pagehide', () => setPipWindow(undefined));
+      // A new small window closes the old one. The old one must not clear the new one then.
+      opened.addEventListener('pagehide', () => setPipWindow((now) => (now === opened ? undefined : now)));
       setPipWindow(opened);
     } catch {
       showToast('The small window did not open.');
